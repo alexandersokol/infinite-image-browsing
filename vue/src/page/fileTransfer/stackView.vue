@@ -37,7 +37,8 @@ import MobileSelectionBar from '@/components/mobile/MobileSelectionBar.vue'
 import { openSmartOrganizeConfig } from '@/util/smartOrganize'
 import { Modal, message } from 'ant-design-vue'
 import { t } from '@/i18n'
-import { h, ref, watch, onMounted, nextTick } from 'vue'
+import { h, ref, watch, onMounted, nextTick, computed, onBeforeUnmount } from 'vue'
+import { registerPaneBackHandler } from '@/util/mobile/paneBack'
 import { openImageFullscreenPreview } from '@/util/imagePreviewOperation'
 import { normalize } from '@/util/path'
 
@@ -45,6 +46,7 @@ const global = useGlobalStore()
 const props = defineProps<{
   tabIdx: number
   paneIdx: number
+  paneKey?: string
   /**
    * 初始打开路径
    */
@@ -71,6 +73,18 @@ const { currLocation, currPage, refresh, copyLocation, back, openNext, stack, qu
   onLocEditEnter, onEditBtnClick, share, selectAll, onCreateFloderBtnClick, onWalkBtnClick,
   showWalkButton, searchInCurrentDir, backToLastUseTo, polling, onPollRefreshClick
 } = useLocation()
+const canGoUp = computed(() => {
+  if (props.mode === 'walk') return false
+  if (props.mode === 'scanned-fixed') return !!props.path && normalize(currLocation.value) !== normalize(props.path)
+  return stack.value.length > 1
+})
+const goUp = () => {
+  if (!canGoUp.value) return false
+  if (props.mode === 'scanned-fixed') backToLastUseTo()
+  else back(stack.value.length - 2)
+  return true
+}
+onBeforeUnmount(registerPaneBackHandler(props.paneKey ?? '', goUp))
 const {
   gridItems,
   sortMethodConv,
@@ -528,5 +542,14 @@ onMounted(() => {
   border: 4px;
   background: var(--zp-secondary-background);
   border: 1px solid var(--zp-border);
+}
+
+.container.mobile .view {
+  height: calc(var(--pane-max-height) - 48px);
+  padding: 4px;
+
+  .file-list {
+    padding: 4px;
+  }
 }
 </style>

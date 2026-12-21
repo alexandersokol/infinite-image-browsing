@@ -5,6 +5,7 @@ import { useGlobalStore, presistKeys } from './store/useGlobalStore'
 import { useWorkspeaceSnapshot } from './store/useWorkspeaceSnapshot'
 import { getQuickMovePaths } from '@/page/taskRecord/autoComplete'
 import SplitViewTab from '@/page/SplitViewTab/SplitViewTab.vue'
+import MobileShell from '@/page/mobile/MobileShell.vue'
 import OrganizeJobsPanel from '@/components/OrganizeJobsPanel.vue'
 import OrganizePreview from '@/page/OrganizeFiles/OrganizePreview.vue'
 import SmartOrganizeConfigModal from '@/components/SmartOrganizeConfigModal.vue'
@@ -28,7 +29,6 @@ const globalStore = useGlobalStore()
 const wsStore = useWorkspeaceSnapshot()
 const queue = createReactiveQueue()
 const { isMobileLayout } = useMobileLayout()
-void isMobileLayout
 
 // Organize preview modal state
 const showOrganizePreview = ref(false)
@@ -231,7 +231,8 @@ onMounted(async () => {
 
 <template>
   <a-skeleton :loading="!queue.isIdle">
-    <SplitViewTab />
+    <MobileShell v-if="isMobileLayout" />
+    <SplitViewTab v-else />
   </a-skeleton>
 
   <!-- Organize Jobs Progress Panel -->
