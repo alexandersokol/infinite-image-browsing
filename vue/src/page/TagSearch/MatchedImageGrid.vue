@@ -8,6 +8,7 @@ import { getImagesByTags, type MatchImageByTagsReq } from '@/api/db'
 import { nextTick, watch, ref } from 'vue'
 import { copy2clipboardI18n } from '@/util'
 import MobileImageViewer from '@/components/mobile/MobileImageViewer.vue'
+import MobileSelectionBar from '@/components/mobile/MobileSelectionBar.vue'
 import { useMobileLayout } from '@/util/mobile/useMobileLayout'
 import fullScreenContextMenu from '@/page/fileTransfer/fullScreenContextMenu.vue'
 import { LeftCircleOutlined, RightCircleOutlined } from '@/icon'
@@ -112,8 +113,11 @@ const onTiktokViewClick = () => {
 <template>
   <div class="container" ref="stackViewEl">
     
-    <MultiSelectKeep :show="!!multiSelectedIdxs.length || g.keepMultiSelect" 
+    <MultiSelectKeep :show="!isMobileLayout && (!!multiSelectedIdxs.length || g.keepMultiSelect)" 
       @clear-all-selected="onClearAllSelected" @select-all="onSelectAll" @reverse-select="onReverseSelect"/>
+    <MobileSelectionBar v-if="isMobileLayout" :count="multiSelectedIdxs.length"
+      :file="images?.[multiSelectedIdxs[0]]" :idx="multiSelectedIdxs[0]" @select-all="onSelectAll"
+      @clear="onClearAllSelected" @context-menu-click="onContextMenuClickU" />
     <ASpin size="large" :spinning="!queue.isIdle">
       <AModal v-model:visible="showGenInfo" width="70vw" mask-closable @ok="showGenInfo = false">
         <template #cancelText />

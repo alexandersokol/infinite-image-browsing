@@ -33,6 +33,7 @@ import { openFolder, flattenFolder } from '@/api'
 import { sortMethods } from './fileSort'
 import { isTauri } from '@/util/env'
 import MultiSelectKeep from '@/components/MultiSelectKeep.vue'
+import MobileSelectionBar from '@/components/mobile/MobileSelectionBar.vue'
 import { openSmartOrganizeConfig } from '@/util/smartOrganize'
 import { Modal, message } from 'ant-design-vue'
 import { t } from '@/i18n'
@@ -250,9 +251,12 @@ onMounted(() => {
 </script>
 <template>
   <ASpin :spinning="spinning" size="large">
-    <MultiSelectKeep :show="global.keepMultiSelect || !!multiSelectedIdxs.length"
+    <MultiSelectKeep :show="!isMobileLayout && (global.keepMultiSelect || !!multiSelectedIdxs.length)"
        @clear-all-selected="onClearAllSelected" @select-all="onSelectAll"
       @reverse-select="onReverseSelect" />
+    <MobileSelectionBar v-if="isMobileLayout" :count="multiSelectedIdxs.length"
+      :file="sortedFiles[multiSelectedIdxs[0]]" :idx="multiSelectedIdxs[0]" @select-all="onSelectAll"
+      @clear="onClearAllSelected" @context-menu-click="onContextMenuClick" />
     <ASelect style="display: none"></ASelect>
 
     <div ref="stackViewEl" @dragover.prevent @drop.prevent="onDrop($event)" class="container">

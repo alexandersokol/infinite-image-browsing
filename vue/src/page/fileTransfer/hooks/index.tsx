@@ -1,6 +1,8 @@
 import { useGlobalStore, type FileTransferTabPane  } from '@/store/useGlobalStore'
 import { useImgSliStore } from '@/store/useImgSli'
 import { onLongPress } from '@vueuse/core'
+import { useMobileLayout } from '@/util/mobile/useMobileLayout'
+import { markLongPress } from '@/util/mobile/longPress'
 import { ref, computed, watch, reactive } from 'vue'
 import {
   createTypedShareStateHook,
@@ -212,7 +214,8 @@ export function useKeepMultiSelect () {
  * 针对移动端端操作优化，使用长按提到右键
  */
 export const useMobileOptimization = () => {
-  const { stackViewEl } = useHookShareState().toRefs()
+  const { stackViewEl, multiSelectedIdxs } = useHookShareState().toRefs()
+  const { isMobileLayout } = useMobileLayout()
   const showMenuIdx = ref(-1)
   onLongPress(stackViewEl, (e) => {
     let fileEl = e.target as HTMLDivElement
@@ -221,7 +224,14 @@ export const useMobileOptimization = () => {
       if (fileEl.tagName.toLowerCase() === 'li' && fileEl.classList.contains('file-item-trigger')) {
         const idx = fileEl.dataset?.idx
         if (idx && Number.isSafeInteger(+idx)) {
-          showMenuIdx.value = +idx
+          if (isMobileLayout.value) {
+            markLongPress()
+            const pos = multiSelectedIdxs.value.indexOf(+idx)
+            if (pos === -1) multiSelectedIdxs.value.push(+idx)
+            else multiSelectedIdxs.value.splice(pos, 1)
+          } else {
+            showMenuIdx.value = +idx
+          }
         }
         return
       }

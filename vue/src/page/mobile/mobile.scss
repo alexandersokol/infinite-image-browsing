@@ -2,6 +2,11 @@ body.iib-mobile {
   --iib-m-nav-h: calc(56px + env(safe-area-inset-bottom));
   overscroll-behavior-y: none;
 
+  .file-item-trigger {
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+
   // hover-only float buttons on file tiles make no sense on touch
   .file-item-trigger .more {
     display: none;

@@ -16,6 +16,7 @@ import { t } from '@/i18n'
 import { createImageSearchIter, useImageSearch } from './hook'
 import { useKeepMultiSelect } from '../fileTransfer/hook'
 import MultiSelectKeep from '@/components/MultiSelectKeep.vue'
+import MobileSelectionBar from '@/components/mobile/MobileSelectionBar.vue'
 import { useGlobalStore } from '@/store/useGlobalStore'
 import HistoryRecord from '@/components/HistoryRecord.vue'
 import TipsCarousel from '@/components/TipsCarousel.vue'
@@ -282,8 +283,11 @@ const { onClearAllSelected, onSelectAll, onReverseSelect } = useKeepMultiSelect(
       style="margin: 8px;"
       closable
     />
-    <MultiSelectKeep :show="!!multiSelectedIdxs.length || g.keepMultiSelect" @clear-all-selected="onClearAllSelected"
+    <MultiSelectKeep :show="!isMobileLayout && (!!multiSelectedIdxs.length || g.keepMultiSelect)" @clear-all-selected="onClearAllSelected"
       @select-all="onSelectAll" @reverse-select="onReverseSelect" />
+    <MobileSelectionBar v-if="isMobileLayout" :count="multiSelectedIdxs.length"
+      :file="images?.[multiSelectedIdxs[0]]" :idx="multiSelectedIdxs[0]" @select-all="onSelectAll"
+      @clear="onClearAllSelected" @context-menu-click="onContextMenuClickU" />
     <div class="search-bar"  @keydown.stop>
       <a-input v-model:value="substr" :placeholder="$t('fuzzy-search-placeholder') + ' ' + $t('regexSearchEnabledHint')"
         :disabled="!queue.isIdle" @keydown.enter="query" allow-clear />

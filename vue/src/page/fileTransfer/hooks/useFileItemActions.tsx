@@ -94,6 +94,9 @@ export function useFileItemActions (
         multiSelectedIdxs.value.push(idx)
       }
       e.stopPropagation()
+    } else if (isMobileLayout.value && multiSelectedIdxs.value.length) {
+      if (idxInSelected !== -1) multiSelectedIdxs.value.splice(idxInSelected, 1)
+      else multiSelectedIdxs.value.push(idx)
     } else if (isMobileLayout.value && file.type === 'file' && (isImageFile(file.name) || isVideoFile(file.name))) {
       previewing.value = true
     } else {

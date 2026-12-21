@@ -1,5 +1,5 @@
 import { computed, effectScope, watch, type ComputedRef } from 'vue'
-import { useWindowSize } from '@vueuse/core'
+import { useEventListener, useWindowSize } from '@vueuse/core'
 import { useGlobalStore } from '@/store/useGlobalStore'
 import { resolveMobileLayout } from './layout'
 
@@ -16,6 +16,9 @@ export const useMobileLayout = () => {
         resolveMobileLayout(global.mobileLayoutMode, width.value, navigator.userAgent)
       )
       watch(isMobileLayout, (v) => document.body.classList.toggle('iib-mobile', v), { immediate: true })
+      useEventListener(document, 'contextmenu', (e: Event) => {
+        if (isMobileLayout.value && (e.target as HTMLElement | null)?.closest?.('.file-item-trigger')) e.preventDefault()
+      })
       return { isMobileLayout }
     })!
   }
