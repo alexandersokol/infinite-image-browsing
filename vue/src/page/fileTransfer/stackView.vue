@@ -41,6 +41,11 @@ import { h, ref, watch, onMounted, nextTick, computed, onBeforeUnmount } from 'v
 import { registerPaneBackHandler } from '@/util/mobile/paneBack'
 import { openImageFullscreenPreview } from '@/util/imagePreviewOperation'
 import { normalize } from '@/util/path'
+import MobileFolderBar from '@/page/mobile/MobileFolderBar.vue'
+import type { FolderBarAction } from '@/util/mobile/folderBar'
+import { cellWidthForColumns } from '@/util/mobile/layout'
+import { useLocalStorage, useWindowSize } from '@vueuse/core'
+import { prefix } from '@/util/const'
 
 const global = useGlobalStore()
 const props = defineProps<{
@@ -105,6 +110,33 @@ const { previewIdx, onPreviewVisibleChange, previewing, previewImgMove, canPrevi
 const tiktokStore = useTiktokStore()
 const { isMobileLayout } = useMobileLayout()
 const { showMenuIdx } = useMobileOptimization()
+
+const mobileColumns = useLocalStorage(prefix + 'mobileGridColumns', 3)
+const { width: windowWidth } = useWindowSize()
+watch([isMobileLayout, mobileColumns, windowWidth], ([mobile, cols, w]) => {
+  if (mobile) cellWidth.value = cellWidthForColumns(w, cols)
+}, { immediate: true })
+
+const onFolderBarAction = (a: FolderBarAction) => {
+  switch (a) {
+    case 'up': goUp(); break
+    case 'refresh': refresh(); break
+    case 'tiktok': onTiktokViewClick(); break
+    case 'selectAll': selectAll(); break
+    case 'walk': onWalkBtnClick(); break
+    case 'smartOrganize': openSmartOrganizeConfig(currLocation.value); break
+    case 'createFolder': onCreateFloderBtnClick(); break
+    case 'pollRefresh': onPollRefreshClick(); break
+    case 'flatten': onFlattenFolderClick(); break
+    case 'copyPath': copyLocation(); break
+    case 'tagSearch': searchInCurrentDir('tag-search'); break
+    case 'fuzzySearch': searchInCurrentDir('fuzzy-search'); break
+  }
+}
+const onFolderBarGoPath = (path: string) => {
+  locInputValue.value = path
+  onLocEditEnter()
+}
 const { onClearAllSelected, onReverseSelect, onSelectAll } = useKeepMultiSelect()
 const { getGenDiff, changeIndchecked, seedChangeChecked, getRawGenParams, getGenDiffWatchDep } = useGenInfoDiff()
 
@@ -273,7 +305,7 @@ onMounted(() => {
       @clear="onClearAllSelected" @context-menu-click="onContextMenuClick" />
     <ASelect style="display: none"></ASelect>
 
-    <div ref="stackViewEl" @dragover.prevent @drop.prevent="onDrop($event)" class="container">
+    <div ref="stackViewEl" @dragover.prevent @drop.prevent="onDrop($event)" class="container" :class="{ mobile: isMobileLayout }">
       <AModal v-model:visible="showGenInfo" width="70vw" mask-closable @ok="showGenInfo = false">
         <template #cancelText />
         <ASkeleton active :loading="!q.isIdle">
@@ -290,7 +322,12 @@ onMounted(() => {
           </div>
         </ASkeleton>
       </AModal>
-      <div class="location-bar">
+      <MobileFolderBar v-if="isMobileLayout" :stack="stack" :curr-location="currLocation" :can-go-up="canGoUp"
+        :stack-navigable="mode !== 'walk' && mode !== 'scanned-fixed'" v-model:sort-method="sortMethod"
+        v-model:columns="mobileColumns" :show-walk-button="showWalkButton" :polling="polling"
+        :quick-move-paths="global.quickMovePaths" @action="onFolderBarAction" @jump="back"
+        @quick-move="quickMoveTo" @go-path="onFolderBarGoPath" />
+      <div v-else class="location-bar">
         <div class="breadcrumb" :style="{ flex: isLocationEditing ? 1 : '' }" >
           <AInput v-if="isLocationEditing" style="flex: 1" v-model:value="locInputValue" @click.stop @keydown.stop
             @press-enter="onLocEditEnter" allow-clear></AInput>
@@ -440,7 +477,7 @@ onMounted(() => {
     <MobileImageViewer v-if="previewing && isMobileLayout && sortedFiles[previewIdx]" :files="sortedFiles"
       v-model:index="previewIdx" :load-more="loadNextDir" @close="previewing = false"
       @context-menu-click="onContextMenuClick" />
-    <BaseFileListInfo :file-num="sortedFiles.length" :selected-file-num="multiSelectedIdxs.length" />
+    <BaseFileListInfo v-if="!isMobileLayout" :file-num="sortedFiles.length" :selected-file-num="multiSelectedIdxs.length" />
   </ASpin>
 </template>
 <style lang="scss" scoped>
