@@ -195,7 +195,7 @@ const onPanelCancel = (e: PointerEvent) => panelRecognizer.cancel(sample(e))
         </div>
       </div>
 
-      <div v-show="controlsVisible" class="miv-overlay">
+      <div v-show="controlsVisible && !panel" class="miv-overlay">
         <div class="miv-top">
           <button class="miv-btn" aria-label="back" @click="emit('close')"><ArrowLeftOutlined /></button>
           <span class="miv-pos">{{ position + 1 }} / {{ media.length }}</span>
@@ -248,10 +248,12 @@ const onPanelCancel = (e: PointerEvent) => panelRecognizer.cancel(sample(e))
   background: #000;
   color: #fff;
   overflow: hidden;
+  overflow: clip;
 }
 .miv-stage {
   position: absolute;
   inset: 0;
+  overflow: clip;
   touch-action: none;
 }
 .miv-slot {
