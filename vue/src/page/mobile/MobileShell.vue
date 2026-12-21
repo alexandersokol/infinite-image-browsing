@@ -8,10 +8,10 @@ import ImgSliDrawer from '@/page/ImgSli/ImgSliDrawer.vue'
 import BottomSheet from '@/components/mobile/BottomSheet.vue'
 import MobileBottomNav from './MobileBottomNav.vue'
 import MobileTabsSheet from './MobileTabsSheet.vue'
-import { flattenPanes, paneTitle, pickActivePaneKey, removePane } from '@/util/mobile/panes'
+import { flattenPanes, paneTitle, pickActivePaneKey, removePane, replacePane } from '@/util/mobile/panes'
 import { mobileActivePaneKey } from '@/util/mobile/activePane'
 import { getBackStack } from '@/util/mobile/useBackStack'
-import { runPaneBackHandler } from '@/util/mobile/paneBack'
+import { exitPaneRoot, runPaneBackHandler, setPaneRootExit } from '@/util/mobile/paneBack'
 import { useGlobalEventListen } from '@/util'
 import { t } from '@/i18n'
 
@@ -63,8 +63,19 @@ const openSearch = (type: 'tag-search' | 'fuzzy-search' | 'topic-search') => {
 }
 
 const backStack = getBackStack()
-onMounted(() => backStack.setFallback(() => runPaneBackHandler(mobileActivePaneKey.value)))
-onBeforeUnmount(() => backStack.setFallback(null))
+// at a pane's top (fixed / walk folder root, search page...) back and up return to the start page
+const exitToStartPage = (key: string) => replacePane(global.tabList, key, global.createEmptyPane())
+onMounted(() => {
+  setPaneRootExit(exitToStartPage)
+  backStack.setFallback(() => {
+    const key = mobileActivePaneKey.value
+    return runPaneBackHandler(key) || exitPaneRoot(key)
+  })
+})
+onBeforeUnmount(() => {
+  setPaneRootExit(null)
+  backStack.setFallback(null)
+})
 // refill history guards only inside a user gesture: pointerup (not pointerdown) activates for touch
 useEventListener(document, 'pointerup', () => backStack.refill(), { capture: true })
 useEventListener(document, 'keydown', () => backStack.refill(), { capture: true })

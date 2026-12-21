@@ -38,7 +38,7 @@ import { openSmartOrganizeConfig } from '@/util/smartOrganize'
 import { Modal, message } from 'ant-design-vue'
 import { t } from '@/i18n'
 import { h, ref, watch, onMounted, nextTick, computed, onBeforeUnmount } from 'vue'
-import { registerPaneBackHandler } from '@/util/mobile/paneBack'
+import { exitPaneRoot, registerPaneBackHandler } from '@/util/mobile/paneBack'
 import { openImageFullscreenPreview } from '@/util/imagePreviewOperation'
 import { normalize } from '@/util/path'
 import MobileFolderBar from '@/page/mobile/MobileFolderBar.vue'
@@ -119,7 +119,7 @@ watch([isMobileLayout, mobileColumns, windowWidth], ([mobile, cols, w]) => {
 
 const onFolderBarAction = (a: FolderBarAction) => {
   switch (a) {
-    case 'up': goUp(); break
+    case 'up': goUp() || exitPaneRoot(props.paneKey ?? ''); break
     case 'refresh': refresh(); break
     case 'tiktok': onTiktokViewClick(); break
     case 'selectAll': selectAll(); break
@@ -322,7 +322,7 @@ onMounted(() => {
           </div>
         </ASkeleton>
       </AModal>
-      <MobileFolderBar v-if="isMobileLayout" :stack="stack" :curr-location="currLocation" :can-go-up="canGoUp"
+      <MobileFolderBar v-if="isMobileLayout" :stack="stack" :curr-location="currLocation"
         :stack-navigable="mode !== 'walk' && mode !== 'scanned-fixed'" v-model:sort-method="sortMethod"
         v-model:columns="mobileColumns" :show-walk-button="showWalkButton" :polling="polling"
         :quick-move-paths="global.quickMovePaths" @action="onFolderBarAction" @jump="back"

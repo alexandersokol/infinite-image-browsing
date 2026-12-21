@@ -38,3 +38,24 @@ export const removePane = <P extends { key: string }>(
 
 export const paneTitle = (pane: { name: unknown; nameFallbackStr?: string }): string =>
   typeof pane.name === 'string' ? pane.name : pane.nameFallbackStr ?? ''
+
+/**
+ * Swaps the pane `key` for `next` in place (same tab, same position) and focuses it.
+ * Used when back / up is pressed at a pane's top: the pane gives way to the start page.
+ * Returns false when the pane is missing or is already of `next`'s type.
+ */
+export const replacePane = <P extends { key: string; type: string }>(
+  tabList: { panes: P[]; key: string }[],
+  key: string,
+  next: P
+): boolean => {
+  for (const tab of tabList) {
+    const idx = tab.panes.findIndex((v) => v.key === key)
+    if (idx === -1) continue
+    if (tab.panes[idx].type === next.type) return false
+    tab.panes.splice(idx, 1, next)
+    tab.key = next.key
+    return true
+  }
+  return false
+}

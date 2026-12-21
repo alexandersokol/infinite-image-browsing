@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { flattenPanes, paneTitle, pickActivePaneKey, removePane } from '../panes'
+import { flattenPanes, paneTitle, pickActivePaneKey, removePane, replacePane } from '../panes'
 
 describe('flattenPanes', () => {
   it('lists panes across tabs with their indices', () => {
@@ -53,5 +53,30 @@ describe('paneTitle', () => {
     expect(paneTitle({ name: 'Local' })).toBe('Local')
     expect(paneTitle({ name: {}, nameFallbackStr: 'F' })).toBe('F')
     expect(paneTitle({ name: {} })).toBe('')
+  })
+})
+
+describe('replacePane', () => {
+  const mk = (key: string, type = 'local') => ({ key, type })
+  it('swaps the pane in place and focuses the new one', () => {
+    const tabs = [{ key: 'b', panes: [mk('a'), mk('b'), mk('c')] }]
+    expect(replacePane(tabs, 'b', mk('n', 'empty'))).toBe(true)
+    expect(tabs[0].panes.map((p) => p.key)).toEqual(['a', 'n', 'c'])
+    expect(tabs[0].key).toBe('n')
+  })
+  it('finds the pane in a later tab', () => {
+    const tabs = [{ key: 'a', panes: [mk('a')] }, { key: 'x', panes: [mk('x')] }]
+    expect(replacePane(tabs, 'x', mk('n', 'empty'))).toBe(true)
+    expect(tabs[1].panes[0].key).toBe('n')
+    expect(tabs[0].key).toBe('a')
+  })
+  it('does nothing on the start page itself', () => {
+    const tabs = [{ key: 'e', panes: [mk('e', 'empty')] }]
+    expect(replacePane(tabs, 'e', mk('n', 'empty'))).toBe(false)
+    expect(tabs[0].panes[0].key).toBe('e')
+  })
+  it('does nothing for an unknown key', () => {
+    const tabs = [{ key: 'a', panes: [mk('a')] }]
+    expect(replacePane(tabs, 'zz', mk('n', 'empty'))).toBe(false)
   })
 })

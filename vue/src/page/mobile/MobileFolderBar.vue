@@ -9,7 +9,6 @@ import { t } from '@/i18n'
 const props = defineProps<{
   stack: { curr: string }[]
   currLocation: string
-  canGoUp: boolean
   stackNavigable: boolean
   sortMethod: SortMethod
   columns: number
@@ -67,7 +66,8 @@ const quickMove = (dir: string) => {
 
 <template>
   <div class="mfb">
-    <button v-if="canGoUp" class="mfb-btn" aria-label="up" @click="emit('action', 'up')"><ArrowLeftOutlined /></button>
+    <!-- always shown: at the folder's top it returns to the start page -->
+    <button class="mfb-btn" aria-label="up" @click="emit('action', 'up')"><ArrowLeftOutlined /></button>
     <button class="mfb-title" @click="openCrumbs">{{ title }}</button>
     <button class="mfb-btn" aria-label="search" @click="searchOpen = true"><SearchOutlined /></button>
     <button class="mfb-btn" aria-label="folder actions" @click="menuOpen = true"><EllipsisOutlined /></button>
