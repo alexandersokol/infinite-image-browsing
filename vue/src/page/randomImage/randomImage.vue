@@ -9,6 +9,8 @@ import { ref, onMounted } from 'vue'
 import { GridViewFile, useGlobalStore } from '@/store/useGlobalStore'
 import { getRandomImages } from '@/api/db'
 import { identity } from '@vueuse/core'
+import MobileImageViewer from '@/components/mobile/MobileImageViewer.vue'
+import { useMobileLayout } from '@/util/mobile/useMobileLayout'
 import fullScreenContextMenu from '@/page/fileTransfer/fullScreenContextMenu.vue'
 import { openTiktokViewWithFiles } from '@/util/tiktokHelper'
 import MultiSelectKeep from '@/components/MultiSelectKeep.vue'
@@ -19,6 +21,7 @@ import { message } from 'ant-design-vue'
 import { t } from '@/i18n'
 import { useLocalStorage } from '@vueuse/core'
 import { prefix } from '@/util/const'
+const { isMobileLayout } = useMobileLayout()
 
 const g = useGlobalStore()
 
@@ -148,12 +151,14 @@ const onContextMenuClickU: typeof onContextMenuClick = async (e, file, idx) => {
           @file-item-click="onFileItemClick" @tiktok-view="(_file, idx) => openTiktokViewWithFiles(files, idx)" />
       </template>
     </RecycleScroller>
-    <div v-if="previewing" class="preview-switch">
+    <div v-if="previewing && !isMobileLayout" class="preview-switch">
       <LeftCircleOutlined @click="previewImgMove('prev')" :class="{ disable: !canPreview('prev') }" />
       <RightCircleOutlined @click="previewImgMove('next')" :class="{ disable: !canPreview('next') }" />
     </div>
-    <fullScreenContextMenu v-if="previewing && images && images[previewIdx]" :file="images[previewIdx]"
+    <fullScreenContextMenu v-if="previewing && images && images[previewIdx] && !isMobileLayout" :file="images[previewIdx]"
       :idx="previewIdx" @context-menu-click="onContextMenuClickU" />
+    <MobileImageViewer v-if="previewing && isMobileLayout && images && images[previewIdx]" :files="images"
+      v-model:index="previewIdx" @close="previewing = false" @context-menu-click="onContextMenuClickU" />
   </div>
 </template>
 <style scoped lang="scss">

@@ -6,6 +6,8 @@ import { RecycleScroller } from '@zanllp/vue-virtual-scroller'
 import { toImageUrl } from '@/util/file'
 import { nextTick, watch, reactive } from 'vue'
 import { copy2clipboardI18n } from '@/util'
+import MobileImageViewer from '@/components/mobile/MobileImageViewer.vue'
+import { useMobileLayout } from '@/util/mobile/useMobileLayout'
 import fullScreenContextMenu from '@/page/fileTransfer/fullScreenContextMenu.vue'
 import { LeftCircleOutlined, RightCircleOutlined } from '@/icon'
 import { useImageSearch } from '@/page/TagSearch/hook'
@@ -13,6 +15,7 @@ import { useGlobalStore } from '@/store/useGlobalStore'
 import { useKeepMultiSelect } from '@/page/fileTransfer/hook'
 import { openTiktokViewWithFiles } from '@/util/tiktokHelper'
 import { batchGetFilesInfo } from '@/api/files'
+const { isMobileLayout } = useMobileLayout()
 
 const props = defineProps<{
   tabIdx: number
@@ -190,18 +193,21 @@ const onTiktokViewClick = () => {
         <p class="hint">暂无结果</p>
       </div>
 
-      <div v-if="previewing" class="preview-switch">
+      <div v-if="previewing && !isMobileLayout" class="preview-switch">
         <LeftCircleOutlined @click="previewImgMove('prev')" :class="{ disable: !canPreview('prev') }" />
         <RightCircleOutlined @click="previewImgMove('next')" :class="{ disable: !canPreview('next') }" />
       </div>
     </ASpin>
 
     <fullScreenContextMenu
-      v-if="previewing && images && images[previewIdx]"
+      v-if="previewing && images && images[previewIdx] && !isMobileLayout"
       :file="images[previewIdx]"
       :idx="previewIdx"
       @context-menu-click="onContextMenuClickU"
     />
+    <MobileImageViewer v-if="previewing && isMobileLayout && images && images[previewIdx]" :files="images"
+      v-model:index="previewIdx" :load-more="() => iter.next()" @close="previewing = false"
+      @context-menu-click="onContextMenuClickU" />
   </div>
 </template>
 

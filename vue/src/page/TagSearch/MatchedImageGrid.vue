@@ -7,6 +7,8 @@ import { toImageUrl } from '@/util/file'
 import { getImagesByTags, type MatchImageByTagsReq } from '@/api/db'
 import { nextTick, watch, ref } from 'vue'
 import { copy2clipboardI18n } from '@/util'
+import MobileImageViewer from '@/components/mobile/MobileImageViewer.vue'
+import { useMobileLayout } from '@/util/mobile/useMobileLayout'
 import fullScreenContextMenu from '@/page/fileTransfer/fullScreenContextMenu.vue'
 import { LeftCircleOutlined, RightCircleOutlined } from '@/icon'
 import { useImageSearch, createImageSearchIter } from './hook'
@@ -14,6 +16,7 @@ import { openRebuildImageIndexModal } from '@/components/functionalCallableComp'
 import { useGlobalStore } from '@/store/useGlobalStore'
 import { useKeepMultiSelect } from '../fileTransfer/hook'
 import { openTiktokViewWithFiles } from '@/util/tiktokHelper'
+const { isMobileLayout } = useMobileLayout()
 
 const props = defineProps<{
   tabIdx: number
@@ -181,7 +184,7 @@ const onTiktokViewClick = () => {
           <AButton @click="openRebuildImageIndexModal()" type="primary">{{ $t('rebuildImageIndex') }}</AButton>
         </div>
       </div>
-      <div v-if="previewing" class="preview-switch">
+      <div v-if="previewing && !isMobileLayout" class="preview-switch">
         <LeftCircleOutlined
           @click="previewImgMove('prev')"
           :class="{ disable: !canPreview('prev') }"
@@ -193,11 +196,14 @@ const onTiktokViewClick = () => {
       </div>
     </ASpin>
     <fullScreenContextMenu
-      v-if="previewing && images && images[previewIdx]"
+      v-if="previewing && images && images[previewIdx] && !isMobileLayout"
       :file="images[previewIdx]"
       :idx="previewIdx"
       @context-menu-click="onContextMenuClickU"
     />
+    <MobileImageViewer v-if="previewing && isMobileLayout && images && images[previewIdx]" :files="images"
+      v-model:index="previewIdx" :load-more="() => iter.next()" @close="previewing = false"
+      @context-menu-click="onContextMenuClickU" />
   </div>
 </template>
 <style scoped lang="scss">

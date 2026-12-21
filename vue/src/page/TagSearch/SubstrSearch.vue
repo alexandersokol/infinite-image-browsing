@@ -7,6 +7,8 @@ import { RecycleScroller } from '@zanllp/vue-virtual-scroller'
 import { toImageUrl } from '@/util/file'
 import { getDbBasicInfo, getExpiredDirs, getImagesBySubstr, updateImageData, type DataBaseBasicInfo, type Tag, type TagId, SearchBySubstrReq } from '@/api/db'
 import { copy2clipboardI18n,  makeAsyncFunctionSingle, useGlobalEventListen } from '@/util'
+import MobileImageViewer from '@/components/mobile/MobileImageViewer.vue'
+import { useMobileLayout } from '@/util/mobile/useMobileLayout'
 import fullScreenContextMenu from '@/page/fileTransfer/fullScreenContextMenu.vue'
 import { LeftCircleOutlined, RightCircleOutlined, regex, AimOutlined } from '@/icon'
 import { message } from 'ant-design-vue'
@@ -22,6 +24,7 @@ import { openTiktokViewWithFiles } from '@/util/tiktokHelper'
 import { useTagStore } from '@/store/useTagStore'
 import { useLocalStorage } from '@vueuse/core'
 import { SearchSelect, type SearchSelectConv } from 'vue3-ts-util'
+const { isMobileLayout } = useMobileLayout()
 const tagStore = useTagStore()
 const showAutoUpdateFeatureTip = useLocalStorage('iib_auto_update_feature_tip_shown', false)
 const props = defineProps<{
@@ -403,13 +406,16 @@ const { onClearAllSelected, onSelectAll, onReverseSelect } = useKeepMultiSelect(
             :is-selected-mutil-files="multiSelectedIdxs.length > 1" @preview-visible-change="onPreviewVisibleChange" />
         </template>
       </RecycleScroller>
-      <div v-if="previewing" class="preview-switch">
+      <div v-if="previewing && !isMobileLayout" class="preview-switch">
         <LeftCircleOutlined @click="previewImgMove('prev')" :class="{ disable: !canPreview('prev') }" />
         <RightCircleOutlined @click="previewImgMove('next')" :class="{ disable: !canPreview('next') }" />
       </div>
     </ASpin>
-    <fullScreenContextMenu v-if="previewing && images && images[previewIdx]" :file="images[previewIdx]"
+    <fullScreenContextMenu v-if="previewing && images && images[previewIdx] && !isMobileLayout" :file="images[previewIdx]"
       :idx="previewIdx" @context-menu-click="onContextMenuClickU" />
+    <MobileImageViewer v-if="previewing && isMobileLayout && images && images[previewIdx]" :files="images"
+      v-model:index="previewIdx" :load-more="() => iter.next()" @close="previewing = false"
+      @context-menu-click="onContextMenuClickU" />
   </div>
 </template>
 <style scoped lang="scss">
