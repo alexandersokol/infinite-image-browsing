@@ -3,7 +3,10 @@ import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useWindowSize } from '@vueuse/core'
 import type { FileNodeInfo } from '@/api/files'
 import type { MenuInfo } from 'ant-design-vue/lib/menu/src/interface'
-import { ArrowLeftOutlined, EllipsisOutlined, ThunderboltOutlined, CheckOutlined } from '@/icon'
+import {
+  ArrowLeftOutlined, EllipsisOutlined, ThunderboltOutlined, CheckOutlined, DeleteOutlined, StarOutlined,
+  FolderAddOutlined, SmileOutlined, EyeOutlined, FireOutlined, ColumnWidthOutlined
+} from '@/icon'
 import { isImageFile, isVideoFile } from '@/util'
 import { useGlobalStore } from '@/store/useGlobalStore'
 import { useTagStore } from '@/store/useTagStore'
@@ -14,10 +17,11 @@ import ZoomableMedia from './ZoomableMedia.vue'
 import MobileInfoPanel from './MobileInfoPanel.vue'
 import MobileTagsPanel from './MobileTagsPanel.vue'
 import { useBackLayer } from '@/util/mobile/useBackStack'
-import { createGestureRecognizer, type PointerSample, type SwipeDirection } from '@/util/mobile/gesture'
+import { createGestureRecognizer, type GestureHandlers, type PointerSample, type SwipeDirection } from '@/util/mobile/gesture'
 import { buildMediaIndex, middleEllipsis, neighborFileIdx, resolveCurrentFileIdx } from '@/util/mobile/mediaIndex'
 import { IDENTITY, containedSize, panBy, pinchZoom, toggleDoubleTapZoom, type ZoomState, type Point } from '@/util/mobile/zoomMath'
 import { listAssignedShortcutActions, type AssignedShortcutAction } from '@/util/mobile/shortcutActions'
+import { listRailActions, type RailAction, type RailIcon } from '@/util/mobile/viewerRailActions'
 
 const props = defineProps<{ files: FileNodeInfo[]; index: number; loadMore?: () => unknown }>()
 const emit = defineEmits<{
@@ -79,6 +83,41 @@ const runQuick = (a: AssignedShortcutAction) => {
   if (file.value) forward({ key: a.menuKey } as MenuInfo, file.value, props.index)
 }
 
+// ---- one-tap buttons above the quick actions button ----
+const railIcons: Record<RailIcon, unknown> = {
+  delete: DeleteOutlined,
+  fav: StarOutlined,
+  extra: FolderAddOutlined,
+  sfw: SmileOutlined,
+  psfw: EyeOutlined,
+  nsfw: FireOutlined,
+  wide: ColumnWidthOutlined
+}
+const railActions = computed(() => listRailActions({
+  quickMovePaths: global.quickMovePaths,
+  filePath: file.value?.fullpath ?? '',
+  t: (k) => t(k)
+}))
+// Delete and move bring the next image under the finger: hold further taps until it
+// has been on screen for a moment, so a double tap can't hit two files.
+const RAIL_SETTLE_MS = 500
+const RAIL_MAX_LOCK_MS = 3000
+const railLocked = ref(false)
+let railTimer: ReturnType<typeof setTimeout> | null = null
+const unlockRailIn = (ms: number) => {
+  if (railTimer) clearTimeout(railTimer)
+  railTimer = setTimeout(() => { railLocked.value = false }, ms)
+}
+onBeforeUnmount(() => { if (railTimer) clearTimeout(railTimer) })
+watch(() => file.value?.fullpath, () => { if (railLocked.value) unlockRailIn(RAIL_SETTLE_MS) })
+let railDragged = false
+const runRail = (a: RailAction) => {
+  if (railDragged || railLocked.value || a.disabled || !file.value) return
+  railLocked.value = true
+  unlockRailIn(a.menuKey.startsWith('copy-to-') ? RAIL_SETTLE_MS : RAIL_MAX_LOCK_MS)
+  forward({ key: a.menuKey } as MenuInfo, file.value, props.index)
+}
+
 const filename = computed(() => middleEllipsis(file.value?.name ?? '', Math.max(12, Math.floor((vw.value - 128) / 7))))
 
 // ---- pager ----
@@ -133,7 +172,7 @@ const rel = (x: number, y: number): Point => ({ x: x - vw.value / 2, y: y - vh.v
 let pinchStart: { zoom: ZoomState; c: Point } | null = null
 
 // ---- gestures ----
-const recognizer = createGestureRecognizer({
+const swipeHandlers: GestureHandlers = {
   onDrag: (axis, _dx, dy) => {
     if (axis !== 'y' || animating.value) return
     const resist = (dy > 0 && prevIdx.value === null) || (dy < 0 && nextIdx.value === null)
@@ -146,7 +185,11 @@ const recognizer = createGestureRecognizer({
     else if (dir === 'down') commit(-1)
     else if (dir === 'left') panel.value = 'info'
     else panel.value = 'tags'
-  },
+  }
+}
+const isPanMode = () => zoom.value.scale > 1.01
+const recognizer = createGestureRecognizer({
+  ...swipeHandlers,
   onTap: () => { controlsVisible.value = !controlsVisible.value },
   onDoubleTap: (x, y) => {
     if (!isVideo.value) zoom.value = toggleDoubleTapZoom(zoom.value, rel(x, y), viewport.value, content.value)
@@ -160,7 +203,16 @@ const recognizer = createGestureRecognizer({
     if (zoom.value.scale <= 1.01) zoom.value = { ...IDENTITY }
   },
   onPan: (dx, dy) => { zoom.value = panBy(zoom.value, dx, dy, viewport.value, content.value) }
-}, { isPanMode: () => zoom.value.scale > 1.01 })
+}, { isPanMode })
+
+// swipes that start on the button column still page / open panels, without pressing a button
+const railRecognizer = createGestureRecognizer({
+  ...swipeHandlers,
+  onDrag: (axis, dx, dy) => {
+    railDragged = true
+    swipeHandlers.onDrag?.(axis, dx, dy)
+  }
+}, { isPanMode })
 
 const panelRecognizer = createGestureRecognizer({
   onSwipe: (dir) => {
@@ -177,6 +229,17 @@ const onStageDown = (e: PointerEvent) => { if (!isOnVideoControls(e)) recognizer
 const onStageMove = (e: PointerEvent) => recognizer.move(sample(e))
 const onStageUp = (e: PointerEvent) => recognizer.up(sample(e))
 const onStageCancel = (e: PointerEvent) => recognizer.cancel(sample(e))
+const onRailDown = (e: PointerEvent) => {
+  railDragged = false
+  railRecognizer.down(sample(e))
+}
+const onRailMove = (e: PointerEvent) => railRecognizer.move(sample(e))
+const onRailUp = (e: PointerEvent) => {
+  railRecognizer.up(sample(e))
+  // outlive the click that may follow this pointerup, but not keyboard / assistive clicks later on
+  setTimeout(() => { railDragged = false }, 100)
+}
+const onRailCancel = (e: PointerEvent) => railRecognizer.cancel(sample(e))
 const onPanelDown = (e: PointerEvent) => panelRecognizer.down(sample(e))
 const onPanelMove = (e: PointerEvent) => panelRecognizer.move(sample(e))
 const onPanelUp = (e: PointerEvent) => panelRecognizer.up(sample(e))
@@ -201,9 +264,18 @@ const onPanelCancel = (e: PointerEvent) => panelRecognizer.cancel(sample(e))
           <span class="miv-pos">{{ position + 1 }} / {{ media.length }}</span>
           <button class="miv-btn" aria-label="menu" @click="menuOpen = true"><EllipsisOutlined /></button>
         </div>
-        <button v-if="quickActions.length" class="miv-btn miv-quick" aria-label="quick actions" @click="quickOpen = true">
-          <ThunderboltOutlined />
-        </button>
+        <div class="miv-rail" @pointerdown="onRailDown" @pointermove="onRailMove" @pointerup="onRailUp"
+          @pointercancel="onRailCancel">
+          <button v-for="a in railActions" :key="a.icon" class="miv-btn miv-rail-btn" :class="a.icon"
+            :aria-label="a.label" :title="a.label" :disabled="a.disabled" @click="runRail(a)">
+            <component :is="railIcons[a.icon]" />
+            <span v-if="a.caption" class="miv-rail-caption">{{ a.caption }}</span>
+          </button>
+          <button v-if="quickActions.length" class="miv-btn" aria-label="quick actions"
+            @click="railDragged || (quickOpen = true)">
+            <ThunderboltOutlined />
+          </button>
+        </div>
         <div class="miv-bottom">
           <div class="miv-filename">{{ filename }}</div>
         </div>
@@ -303,11 +375,31 @@ const onPanelCancel = (e: PointerEvent) => panelRecognizer.cancel(sample(e))
   font-size: 14px;
   text-shadow: 0 1px 2px #000;
 }
-.miv-quick {
+.miv-rail {
   position: absolute;
   right: 12px;
+  top: calc(env(safe-area-inset-top) + 60px);
   bottom: calc(env(safe-area-inset-bottom) + 48px);
   z-index: 1;
+  display: flex;
+  flex-direction: column;
+  // short screens (landscape): continue in a second column to the left
+  flex-wrap: wrap-reverse;
+  justify-content: flex-end;
+  align-content: flex-start;
+  gap: 8px;
+  touch-action: none;
+}
+.miv-rail-btn {
+  flex-direction: column;
+  line-height: 1;
+  &.delete { color: #ff7875; }
+  &:disabled { opacity: 0.4; }
+}
+.miv-rail-caption {
+  margin-top: 2px;
+  font-size: 9px;
+  font-weight: 600;
 }
 .miv-filename {
   text-align: center;
