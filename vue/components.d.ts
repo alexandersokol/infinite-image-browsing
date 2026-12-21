@@ -52,6 +52,7 @@ declare module '@vue/runtime-core' {
     ATextarea: typeof import('ant-design-vue/es')['Textarea']
     ATooltip: typeof import('ant-design-vue/es')['Tooltip']
     BaseFileListInfo: typeof import('./src/components/BaseFileListInfo.vue')['default']
+    BottomSheet: typeof import('./src/components/mobile/BottomSheet.vue')['default']
     ChangeIndicator: typeof import('./src/components/ChangeIndicator.vue')['default']
     ContextMenu: typeof import('./src/components/ContextMenu.vue')['default']
     DraggableImage: typeof import('./src/components/DraggableImage.vue')['default']
@@ -59,6 +60,10 @@ declare module '@vue/runtime-core' {
     FileItem: typeof import('./src/components/FileItem.vue')['default']
     HistoryRecord: typeof import('./src/components/HistoryRecord.vue')['default']
     KvPairEditor: typeof import('./src/components/KvPairEditor.vue')['default']
+    MobileImageViewer: typeof import('./src/components/mobile/MobileImageViewer.vue')['default']
+    MobileInfoPanel: typeof import('./src/components/mobile/MobileInfoPanel.vue')['default']
+    MobileSelectionBar: typeof import('./src/components/mobile/MobileSelectionBar.vue')['default']
+    MobileTagsPanel: typeof import('./src/components/mobile/MobileTagsPanel.vue')['default']
     MultiSelectKeep: typeof import('./src/components/MultiSelectKeep.vue')['default']
     NumInput: typeof import('./src/components/numInput.vue')['default']
     OrganizeJobsPanel: typeof import('./src/components/OrganizeJobsPanel.vue')['default']
@@ -67,5 +72,6 @@ declare module '@vue/runtime-core' {
     RouterView: typeof import('vue-router')['RouterView']
     SmartOrganizeConfigModal: typeof import('./src/components/SmartOrganizeConfigModal.vue')['default']
     TipsCarousel: typeof import('./src/components/TipsCarousel.vue')['default']
+    ZoomableMedia: typeof import('./src/components/mobile/ZoomableMedia.vue')['default']
   }
 }
