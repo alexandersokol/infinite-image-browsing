@@ -25,6 +25,8 @@ import { RecycleScroller } from '@zanllp/vue-virtual-scroller'
 import '@zanllp/vue-virtual-scroller/dist/vue-virtual-scroller.css'
 import FileItem from '@/components/FileItem.vue'
 import fullScreenContextMenu from './fullScreenContextMenu.vue'
+import MobileImageViewer from '@/components/mobile/MobileImageViewer.vue'
+import { useMobileLayout } from '@/util/mobile/useMobileLayout'
 import BaseFileListInfo from '@/components/BaseFileListInfo.vue'
 import { copy2clipboardI18n } from '@/util'
 import { openFolder, flattenFolder } from '@/api'
@@ -86,6 +88,7 @@ const { onDrop, onFileDragStart, onFileDragEnd, onFileDropToFolder } = useFileTr
 const { onFileItemClick, onContextMenuClick, showGenInfo, imageGenInfo, q } = useFileItemActions({ openNext })
 const { previewIdx, onPreviewVisibleChange, previewing, previewImgMove, canPreview, scrollToFileId,scrollToIndex } = usePreview()
 const tiktokStore = useTiktokStore()
+const { isMobileLayout } = useMobileLayout()
 const { showMenuIdx } = useMobileOptimization()
 const { onClearAllSelected, onReverseSelect, onSelectAll } = useKeepMultiSelect()
 const { getGenDiff, changeIndchecked, seedChangeChecked, getRawGenParams, getGenDiffWatchDep } = useGenInfoDiff()
@@ -408,13 +411,16 @@ onMounted(() => {
           </template>
 
         </RecycleScroller>
-        <div v-if="previewing" class="preview-switch">
+        <div v-if="previewing && !isMobileLayout" class="preview-switch">
           <LeftCircleOutlined @click="previewImgMove('prev')" :class="{ disable: !canPreview('prev') }" />
           <RightCircleOutlined @click="previewImgMove('next')" :class="{ disable: !canPreview('next') }" />
         </div>
       </div>
     </div>
-    <fullScreenContextMenu v-if="previewing" :file="sortedFiles[previewIdx]" :idx="previewIdx"
+    <fullScreenContextMenu v-if="previewing && !isMobileLayout" :file="sortedFiles[previewIdx]" :idx="previewIdx"
+      @context-menu-click="onContextMenuClick" />
+    <MobileImageViewer v-if="previewing && isMobileLayout && sortedFiles[previewIdx]" :files="sortedFiles"
+      v-model:index="previewIdx" :load-more="loadNextDir" @close="previewing = false"
       @context-menu-click="onContextMenuClick" />
     <BaseFileListInfo :file-num="sortedFiles.length" :selected-file-num="multiSelectedIdxs.length" />
   </ASpin>

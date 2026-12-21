@@ -1,9 +1,11 @@
+import { watch } from 'vue'
 import { t } from '@/i18n'
 import { isImageFile } from '@/util'
 import { message } from 'ant-design-vue'
 import { useWatchDocument } from 'vue3-ts-util'
 import { useHookShareState, useEventListen } from '.'
 import { closeImageFullscreenPreview } from '@/util/imagePreviewOperation'
+import { useMobileLayout } from '@/util/mobile/useMobileLayout'
 
 /**
  * 全屏查看
@@ -40,6 +42,11 @@ export function usePreview (spec?: { loadNext?: () => void }) {
       console.log('scrollToIndex already in view', idx, 's', s)
     }
   }
+
+  const { isMobileLayout } = useMobileLayout()
+  watch(previewing, (v, lv) => {
+    if (isMobileLayout.value && lv && !v) scrollToIndex(previewIdx.value)
+  })
 
   const scrollToFileId = (fullpath: string) => {
     if (!fullpath) return

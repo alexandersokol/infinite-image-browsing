@@ -8,6 +8,7 @@ import {
 import {
   createReactiveQueue,
   isImageFile,
+  isVideoFile,
   copy2clipboardI18n} from '@/util'
 import { type FileNodeInfo, deleteFiles, moveFiles, copyFiles } from '@/api/files'
 import { last, range, uniqueId } from 'lodash-es'
@@ -22,6 +23,7 @@ import { MultiSelectTips, openAddNewTagModal, openRenameFileModal } from '@/comp
 import { batchDownload, events, imgTransferBus, stackCache, tagStore, useEventListen, useHookShareState, global } from '.'
 import { closeImageFullscreenPreview, openImageFullscreenPreview } from '@/util/imagePreviewOperation'
 import { openTiktokViewWithFiles } from '@/util/tiktokHelper'
+import { useMobileLayout } from '@/util/mobile/useMobileLayout'
 
 
 export function useFileItemActions (
@@ -43,6 +45,7 @@ export function useFileItemActions (
     props,
     deletedFiles
   } = useHookShareState().toRefs()
+  const { isMobileLayout } = useMobileLayout()
   const nor = Path.normalize
   useEventListen('removeFiles', ({ paths, loc }) => {
     if (nor(loc) !== nor(currLocation.value)) {
@@ -91,6 +94,8 @@ export function useFileItemActions (
         multiSelectedIdxs.value.push(idx)
       }
       e.stopPropagation()
+    } else if (isMobileLayout.value && file.type === 'file' && (isImageFile(file.name) || isVideoFile(file.name))) {
+      previewing.value = true
     } else {
       await openNext(file)
     }

@@ -25,6 +25,9 @@ import { debounce } from 'lodash-es'
 import { closeImageFullscreenPreview } from '@/util/imagePreviewOperation'
 import { eventEmitter as videoEventEmitter, useEventListen } from './videoEventEmitter'
 import { useI18n } from 'vue-i18n'
+import { useMobileLayout } from '@/util/mobile/useMobileLayout'
+import { wasLongPressedRecently } from '@/util/mobile/longPress'
+const { isMobileLayout } = useMobileLayout()
 
 const { t } = useI18n()
 
@@ -292,6 +295,20 @@ onBeforeUnmount(() => window.clearTimeout(videoDurationTimer))
 
 // 处理文件点击事件
 const handleFileClick = (event: MouseEvent) => {
+  if (isMobileLayout.value) {
+    if (wasLongPressedRecently()) {
+      event.stopPropagation()
+      event.preventDefault()
+      return
+    }
+    if (props.file.type === 'file' && (isImageFile(props.file.name) || isVideoFile(props.file.name))) {
+      // mobile: no ant preview / inline video; the page opens MobileImageViewer
+      event.stopPropagation()
+      event.preventDefault()
+      emit('fileItemClick', event, props.file, props.idx)
+      return
+    }
+  }
   // 检查magic switch是否开启且是图片文件（视频有自己的处理逻辑）
   if (global.magicSwitchTiktokView && props.file.type === 'file' && isImageFile(props.file.name)) {
     // 阻止事件传播，防止 a-image 组件也触发预览
@@ -355,7 +372,7 @@ const handleAudioClick = () => {
 }
 </script>
 <template>
-  <a-dropdown :trigger="['contextmenu']" :visible="!global.longPressOpenContextMenu ? undefined : typeof idx === 'number' && showMenuIdx === idx
+  <a-dropdown :trigger="isMobileLayout ? [] : ['contextmenu']" :visible="!global.longPressOpenContextMenu ? undefined : typeof idx === 'number' && showMenuIdx === idx
     " @update:visible="(v: boolean) => typeof idx === 'number' && emit('update:showMenuIdx', v ? idx : -1)">
     <li class="file file-item-trigger grid" :class="{
     clickable: file.type === 'dir' || previewable,
@@ -407,7 +424,7 @@ const handleAudioClick = () => {
             :gen-diff-to-next="genDiffToNext" :gen-diff-to-previous="genDiffToPrevious" />
           <!-- change indicators END -->
 
-          <a-image :src="lazyImageSrc" :fallback="fallbackImage" :alt="file.name" decoding="async" :preview="{
+          <a-image :src="lazyImageSrc" :fallback="fallbackImage" :alt="file.name" decoding="async" :preview="isMobileLayout ? false : {
     src: fullScreenPreviewImageUrl,
     onVisibleChange: (v: boolean, lv: boolean) => emit('previewVisibleChange', v, lv)
   }" />
