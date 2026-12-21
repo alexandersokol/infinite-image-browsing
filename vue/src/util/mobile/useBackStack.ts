@@ -7,13 +7,18 @@ let instance: BackStack | null = null
 
 export const getBackStack = (): BackStack => {
   if (!instance) {
+    const guardPos = (state: unknown) => {
+      const v = (state as { iibBackGuard?: unknown } | null)?.iibBackGuard
+      return typeof v === 'number' ? v : 0
+    }
     const stack = createBackStack({
-      pushState: () => history.pushState({ iibBackGuard: true }, ''),
-      goBack: () => history.back(),
+      pushGuard: (pos) => history.pushState({ iibBackGuard: pos }, ''),
+      go: (delta) => history.go(delta),
       now: () => Date.now(),
-      showExitHint: () => { message.info(t('pressBackAgainToExit'), 2) }
+      showExitHint: () => { message.info(t('pressBackAgainToExit'), 2) },
+      initialPos: guardPos(history.state)
     })
-    window.addEventListener('popstate', () => stack.onPopState())
+    window.addEventListener('popstate', (e) => stack.onPopState(guardPos(e.state)))
     instance = stack
   }
   return instance

@@ -65,7 +65,9 @@ const openSearch = (type: 'tag-search' | 'fuzzy-search' | 'topic-search') => {
 const backStack = getBackStack()
 onMounted(() => backStack.setFallback(() => runPaneBackHandler(mobileActivePaneKey.value)))
 onBeforeUnmount(() => backStack.setFallback(null))
-useEventListener(document, 'pointerdown', () => backStack.arm(), { capture: true })
+// refill history guards only inside a user gesture: pointerup (not pointerdown) activates for touch
+useEventListener(document, 'pointerup', () => backStack.refill(), { capture: true })
+useEventListener(document, 'keydown', () => backStack.refill(), { capture: true })
 
 const mainStyle = computed(() => ({
   '--pane-max-height': active.value?.pane.type === 'local'
