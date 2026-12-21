@@ -4,7 +4,7 @@ import { useWindowSize } from '@vueuse/core'
 import type { FileNodeInfo } from '@/api/files'
 import type { MenuInfo } from 'ant-design-vue/lib/menu/src/interface'
 import {
-  ArrowLeftOutlined, EllipsisOutlined, ThunderboltOutlined, CheckOutlined, DeleteOutlined, StarOutlined,
+  ArrowLeftOutlined, EllipsisOutlined, ThunderboltOutlined, CheckOutlined, StarOutlined,
   FolderAddOutlined, SmileOutlined, EyeOutlined, FireOutlined, ColumnWidthOutlined
 } from '@/icon'
 import { isImageFile, isVideoFile } from '@/util'
@@ -85,7 +85,6 @@ const runQuick = (a: AssignedShortcutAction) => {
 
 // ---- one-tap buttons above the quick actions button ----
 const railIcons: Record<RailIcon, unknown> = {
-  delete: DeleteOutlined,
   fav: StarOutlined,
   extra: FolderAddOutlined,
   sfw: SmileOutlined,
@@ -98,7 +97,7 @@ const railActions = computed(() => listRailActions({
   filePath: file.value?.fullpath ?? '',
   t: (k) => t(k)
 }))
-// Delete and move bring the next image under the finger: hold further taps until it
+// A move brings the next image under the finger: hold further taps until it
 // has been on screen for a moment, so a double tap can't hit two files.
 const RAIL_SETTLE_MS = 500
 const RAIL_MAX_LOCK_MS = 3000
@@ -269,7 +268,7 @@ const onPanelCancel = (e: PointerEvent) => panelRecognizer.cancel(sample(e))
           <button v-for="a in railActions" :key="a.icon" class="miv-btn miv-rail-btn" :class="a.icon"
             :aria-label="a.label" :title="a.label" :disabled="a.disabled" @click="runRail(a)">
             <component :is="railIcons[a.icon]" />
-            <span v-if="a.caption" class="miv-rail-caption">{{ a.caption }}</span>
+            <span class="miv-rail-caption">{{ a.caption }}</span>
           </button>
           <button v-if="quickActions.length" class="miv-btn" aria-label="quick actions"
             @click="railDragged || (quickOpen = true)">
@@ -393,7 +392,6 @@ const onPanelCancel = (e: PointerEvent) => panelRecognizer.cancel(sample(e))
 .miv-rail-btn {
   flex-direction: column;
   line-height: 1;
-  &.delete { color: #ff7875; }
   &:disabled { opacity: 0.4; }
 }
 .miv-rail-caption {

@@ -9,10 +9,9 @@ const quickMovePaths = [
 ]
 
 describe('listRailActions', () => {
-  it('lists delete, copies and moves in the fixed top-to-bottom order', () => {
+  it('lists copies and moves in the fixed top-to-bottom order', () => {
     const res = listRailActions({ quickMovePaths, filePath: 'D:\\out\\a.png', t })
     expect(res.map((r) => r.menuKey)).toEqual([
-      'deleteFiles',
       'copy-to-D:\\out\\wp\\-FAV',
       'copy-to-D:\\out\\wp\\-EXTRA',
       'move-to-D:\\out\\wp\\-SFW',
@@ -20,13 +19,13 @@ describe('listRailActions', () => {
       'move-to-D:\\out\\wp\\-NSFW',
       'move-to-D:\\out\\wp\\-WIDE'
     ])
-    expect(res[1]).toMatchObject({ label: 'copyTo WPPR/FAV', caption: 'FAV' })
-    expect(res[3]).toMatchObject({ label: 'moveTo WPPR/SFW', caption: 'SFW' })
+    expect(res[0]).toMatchObject({ label: 'copyTo WPPR/FAV', caption: 'FAV' })
+    expect(res[2]).toMatchObject({ label: 'moveTo WPPR/SFW', caption: 'SFW' })
     expect(res.every((r) => !r.disabled)).toBe(true)
   })
   it('leaves out targets whose alias does not exist', () => {
     const res = listRailActions({ quickMovePaths: [quickMovePaths[2]], filePath: 'D:\\out\\a.png', t })
-    expect(res.map((r) => r.icon)).toEqual(['delete', 'fav'])
+    expect(res.map((r) => r.icon)).toEqual(['fav'])
   })
   it('disables only the folder the file is already in, ignoring slashes and drive case', () => {
     const res = listRailActions({ quickMovePaths, filePath: 'd:/out/wp/-SFW/a.png', t })

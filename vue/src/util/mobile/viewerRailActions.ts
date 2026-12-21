@@ -1,4 +1,4 @@
-export type RailIcon = 'delete' | 'fav' | 'extra' | 'sfw' | 'psfw' | 'nsfw' | 'wide'
+export type RailIcon = 'fav' | 'extra' | 'sfw' | 'psfw' | 'nsfw' | 'wide'
 
 export interface RailContext {
   quickMovePaths: { dir: string; zh: string }[]
@@ -33,10 +33,9 @@ const comparable = (path: string) => {
 }
 const parentOf = (path: string) => comparable(path).replace(/\/[^/]*$/, '')
 
-/** Delete plus every target whose alias exists; unknown aliases are left out. */
-export const listRailActions = ({ quickMovePaths, filePath, t }: RailContext): RailAction[] => [
-  { icon: 'delete', label: t('deleteSelected'), caption: '', menuKey: 'deleteFiles', disabled: false },
-  ...RAIL_TARGETS.flatMap(({ kind, alias, icon }) => {
+/** Every target whose alias exists; unknown aliases are left out. */
+export const listRailActions = ({ quickMovePaths, filePath, t }: RailContext): RailAction[] =>
+  RAIL_TARGETS.flatMap(({ kind, alias, icon }) => {
     const target = quickMovePaths.find((v) => v.zh === alias)
     if (!target) return []
     return [{
@@ -47,4 +46,3 @@ export const listRailActions = ({ quickMovePaths, filePath, t }: RailContext): R
       disabled: comparable(target.dir) === parentOf(filePath)
     }]
   })
-]
