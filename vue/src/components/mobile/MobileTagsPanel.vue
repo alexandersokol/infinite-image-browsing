@@ -12,7 +12,7 @@ import { useTagStore } from '@/store/useTagStore'
 import { prefix } from '@/util/const'
 import { aiChat } from '@/api'
 import { openAddNewTagModal } from '@/components/functionalCallableComp'
-import { SortAscendingOutlined, AppstoreOutlined } from '@/icon'
+import { SortAscendingOutlined, AppstoreOutlined, CheckOutlined } from '@/icon'
 import { groupTagsAlphabetically } from '@/util/mobile/tagAlphabet'
 import { buildAiTagMessages, pickTagsFromAiReply } from '@/util/mobile/aiTagSuggest'
 import { useImageGenInfo } from '@/util/mobile/useImageGenInfo'
@@ -74,15 +74,21 @@ const suggest = async () => {
     <template v-if="a2z">
       <div v-for="[char, items] in groups" :key="char" class="m-tags-group">
         <h4>{{ char }}</h4>
-        <div>
-          <span v-for="tag in items" :key="tag.id" class="m-tag" :class="{ selected: isSelected(tag) }"
-            :style="{ '--tag-color': tagStore.getColor(tag) }" @click="toggle(tag)">{{ tag.name }}</span>
+        <div class="m-tags-list">
+          <div v-for="tag in items" :key="tag.id" class="m-tag m-tag-row" :class="{ selected: isSelected(tag) }"
+            :style="{ '--tag-color': tagStore.getColor(tag) }" @click="toggle(tag)">
+            <span class="m-tag-name">{{ tag.name }}</span>
+            <CheckOutlined v-if="isSelected(tag)" />
+          </div>
         </div>
       </div>
     </template>
-    <div v-else>
-      <span v-for="tag in allTags" :key="tag.id" class="m-tag" :class="{ selected: isSelected(tag) }"
-        :style="{ '--tag-color': tagStore.getColor(tag) }" @click="toggle(tag)">{{ tag.name }}</span>
+    <div v-else class="m-tags-list">
+      <div v-for="tag in allTags" :key="tag.id" class="m-tag m-tag-row" :class="{ selected: isSelected(tag) }"
+        :style="{ '--tag-color': tagStore.getColor(tag) }" @click="toggle(tag)">
+        <span class="m-tag-name">{{ tag.name }}</span>
+        <CheckOutlined v-if="isSelected(tag)" />
+      </div>
     </div>
   </div>
 </template>
@@ -98,9 +104,13 @@ const suggest = async () => {
 }
 .m-tags-sort { padding: 4px 8px; font-size: 18px; }
 .m-tags-group {
+  margin-top: 8px;
+  h4 { margin: 0 0 4px; opacity: 0.7; }
+}
+.m-tags-list {
   display: flex;
-  margin-top: 4px;
-  h4 { width: 28px; flex-shrink: 0; margin: 6px 0 0; }
+  flex-direction: column;
+  gap: 6px;
 }
 .m-tag {
   display: inline-block;
@@ -117,5 +127,19 @@ const suggest = async () => {
     background: var(--tag-color);
     color: white;
   }
+}
+.m-tag-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 14px;
+  min-height: 44px;
+}
+.m-tag-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 </style>
