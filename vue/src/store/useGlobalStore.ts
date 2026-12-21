@@ -16,6 +16,7 @@ import { ref } from 'vue'
 import { WithRequired } from 'vue3-ts-util'
 import * as Path from '../util/path'
 import { prefix } from '@/util/const'
+import type { MobileLayoutMode } from '@/util/mobile/layout'
 
 interface TabPaneBase {
   name: string | VNode
@@ -237,7 +238,8 @@ export const presistKeys = [
   'showRecentInStartup',
   'showTiktokNavigator',
   'autoUpdateIndex',
-  'fullscreenMenuBlockVisibility'
+  'fullscreenMenuBlockVisibility',
+  'mobileLayoutMode'
 ]
 
 function cellWidthMap(x: number): number {
@@ -331,6 +333,7 @@ export const useGlobalStore = defineStore(
     watch(lang, (v) => (i18n.global.locale.value = v as any))
 
     const longPressOpenContextMenu = ref(false)
+    const mobileLayoutMode = ref<MobileLayoutMode>('auto')
 
     const shortcut = ref<Shortcut>({
       delete: '',
@@ -472,6 +475,7 @@ export const useGlobalStore = defineStore(
       keepMultiSelect: ref(false),
       fullscreenPreviewInitialUrl: ref(''),
       shortcut,
+      mobileLayoutMode,
       pageFuncExportMap,
       dontShowAgain: ref(false),
       dontShowAgainNewImgOpts: ref(false),

@@ -95,6 +95,11 @@ const isShortcutConflict = (keyStr: string) => {
   return keyStr && keyStr in shortCutsCountRec.value && shortCutsCountRec.value[keyStr] > 1
 }
 const disableMaximize = useLocalStorage(prefix+'disable_maximize', false)
+const mobileLayoutOptions = computed(() => [
+  { value: 'auto', label: t('mobileLayoutAuto') },
+  { value: 'mobile', label: t('mobileLayoutMobile') },
+  { value: 'desktop', label: t('mobileLayoutDesktop') }
+])
 const showPresetShortcutModal = ref(false)
 const presetShortcutGroups = computed(() => ([
   {
@@ -180,6 +185,12 @@ const presetShortcutGroups = computed(() => ([
       <a-form-item :label="$t('showTiktokNavigator')">
         <a-switch v-model:checked="globalStore.showTiktokNavigator" />
         <span style="margin-left: 8px;color: #666;">{{ t('showTiktokNavigatorDesc') }}</span>
+      </a-form-item>
+
+      <h2>{{ t('mobileLayout') }}</h2>
+      <a-form-item :label="$t('mobileLayout')">
+        <a-select v-model:value="globalStore.mobileLayoutMode" :options="mobileLayoutOptions" style="width: 200px" />
+        <span style="margin-left: 8px;color: #666;">{{ t('mobileLayoutDesc') }}</span>
       </a-form-item>
 
       <h2>{{ t('imgSearch') }}</h2>

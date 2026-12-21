@@ -21,10 +21,13 @@ import { message } from 'ant-design-vue'
 import { t } from './i18n'
 import type { OrganizeFilesPreviewResp } from '@/api/organize'
 import { getOrganizeFilesStatus } from '@/api/organize'
+import { useMobileLayout } from '@/util/mobile/useMobileLayout'
 
 const globalStore = useGlobalStore()
 const wsStore = useWorkspeaceSnapshot()
 const queue = createReactiveQueue()
+const { isMobileLayout } = useMobileLayout()
+void isMobileLayout
 
 // Organize preview modal state
 const showOrganizePreview = ref(false)
