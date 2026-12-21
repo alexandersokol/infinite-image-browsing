@@ -8,6 +8,7 @@ import { debounce } from 'lodash-es'
 import { isMediaFile } from '@/util/file'
 import { useHookShareState, global, tagStore } from '.'
 import { makeAsyncFunctionSingle } from '@/util'
+import { useMobileLayout } from '@/util/mobile/useMobileLayout'
 
 export function useFilesDisplay ({ fetchNext }: {fetchNext?: () => Promise<any>} = {  }) {
   const {
@@ -28,13 +29,16 @@ export function useFilesDisplay ({ fetchNext }: {fetchNext?: () => Promise<any>}
   const cellWidth = ref(global.defaultGridCellWidth)
   const gridSize = computed(() => cellWidth.value + 16) // margin 8
   const profileHeight = 44
+  const { isMobileLayout } = useMobileLayout()
   const { width } = useElementSize(stackViewEl)
   const gridItems = computed(() => ~~(width.value / gridSize.value))
   const dirCoverCache = reactive(new Map<string, Top4MediaInfo[]>())
 
   const itemSize = computed(() => {
     const second = gridSize.value
-    const first = second + (cellWidth.value <= 160 ? 0 : profileHeight)
+    // mobile shows a compact 2-line name under narrow tiles (see FileItem compactProfile)
+    const narrowProfileHeight = isMobileLayout.value ? 36 : 0
+    const first = second + (cellWidth.value <= 160 ? narrowProfileHeight : profileHeight)
 
     return {
       first,

@@ -132,6 +132,8 @@ const taggleLikeTag = () => {
 }
 
 const minShowDetailWidth = 160
+// phone grid: tiles are narrower than minShowDetailWidth, so show only a small 2-line name
+const compactProfile = computed(() => isMobileLayout.value && props.cellWidth <= minShowDetailWidth)
 
 // 视频原地播放相关
 const isPlayingInline = ref(false)
@@ -492,11 +494,11 @@ const handleAudioClick = () => {
             <template v-if="cellWidth > 120">{{ $t(previewHintKey) }}</template>
           </span>
         </div>
-        <div class="profile" v-if="cellWidth > minShowDetailWidth">
-          <div class="name line-clamp-1" :title="file.name">
+        <div class="profile" :class="{ compact: compactProfile }" v-if="cellWidth > minShowDetailWidth || isMobileLayout">
+          <div class="name" :class="compactProfile ? 'line-clamp-2' : 'line-clamp-1'" :title="file.name">
             {{ file.name }}
           </div>
-          <div class="basic-info">
+          <div class="basic-info" v-if="!compactProfile">
             <div style="margin-right: 4px;">
               {{ file.type }} {{ file.size }}
             </div>
@@ -787,6 +789,16 @@ const handleAudioClick = () => {
           * {
             white-space: nowrap;
             overflow: hidden;
+          }
+        }
+
+        &.compact {
+          padding: 2px 2px 0;
+
+          .name {
+            font-size: 12px;
+            line-height: 16px;
+            font-weight: 400;
           }
         }
       }
