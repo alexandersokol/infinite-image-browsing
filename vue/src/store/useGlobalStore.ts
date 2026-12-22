@@ -107,7 +107,10 @@ export interface ImgSliTabPane extends TabPaneBase {
 
 export interface FileTransferTabPane extends TabPaneBase {
   type: 'local'
+  /** follows the folder being shown */
   path?: string
+  /** Fixed mode: folder the tab was opened at, where back / up stops */
+  openedAt?: string
   mode?: FileTransferProps['mode']
   stackKey?: string
   /** Target file path to scroll to and optionally preview */

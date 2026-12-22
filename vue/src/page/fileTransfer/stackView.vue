@@ -37,10 +37,11 @@ import MobileSelectionBar from '@/components/mobile/MobileSelectionBar.vue'
 import { openSmartOrganizeConfig } from '@/util/smartOrganize'
 import { Modal, message } from 'ant-design-vue'
 import { t } from '@/i18n'
-import { h, ref, watch, onMounted, nextTick, computed, onBeforeUnmount } from 'vue'
+import { h, ref, watch, onMounted, nextTick, onBeforeUnmount } from 'vue'
 import { exitPaneRoot, registerPaneBackHandler } from '@/util/mobile/paneBack'
 import { openImageFullscreenPreview } from '@/util/imagePreviewOperation'
 import { normalize } from '@/util/path'
+import { fixedFolderParent } from '@/util/mobile/fixedFolder'
 import MobileFolderBar from '@/page/mobile/MobileFolderBar.vue'
 import type { FolderBarAction } from '@/util/mobile/folderBar'
 import { cellWidthForColumns } from '@/util/mobile/layout'
@@ -56,6 +57,7 @@ const props = defineProps<{
    * 初始打开路径
    */
   path?: string
+  openedAt?: string
   mode?: Props['mode']
   targetFile?: string
   openPreview?: boolean
@@ -78,15 +80,27 @@ const { currLocation, currPage, refresh, copyLocation, back, openNext, stack, qu
   onLocEditEnter, onEditBtnClick, share, selectAll, onCreateFloderBtnClick, onWalkBtnClick,
   showWalkButton, searchInCurrentDir, backToLastUseTo, polling, onPollRefreshClick
 } = useLocation()
-const canGoUp = computed(() => {
-  if (props.mode === 'walk') return false
-  if (props.mode === 'scanned-fixed') return !!props.path && normalize(currLocation.value) !== normalize(props.path)
-  return stack.value.length > 1
+// props.path follows the folder being shown, so the folder the tab was opened at is kept apart
+const openedAt = props.openedAt ?? props.path
+onMounted(() => {
+  if (props.mode !== 'scanned-fixed') return
+  const pane = global.tabList[props.tabIdx]?.panes[props.paneIdx]
+  if (pane?.type === 'local') pane.openedAt = openedAt
 })
 const goUp = () => {
-  if (!canGoUp.value) return false
-  if (props.mode === 'scanned-fixed') backToLastUseTo()
-  else back(stack.value.length - 2)
+  if (props.mode === 'walk') return false
+  if (props.mode === 'scanned-fixed') {
+    const parent = fixedFolderParent({
+      current: currLocation.value,
+      openedAt,
+      fixedDirs: global.quickMovePaths.filter((v) => v.types.includes('scanned-fixed')).map((v) => v.dir)
+    })
+    if (parent === null) return false
+    quickMoveTo(parent)
+    return true
+  }
+  if (stack.value.length <= 1) return false
+  back(stack.value.length - 2)
   return true
 }
 onBeforeUnmount(registerPaneBackHandler(props.paneKey ?? '', goUp))

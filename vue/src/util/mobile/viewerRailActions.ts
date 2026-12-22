@@ -1,3 +1,5 @@
+import { comparablePath } from './fixedFolder'
+
 export type RailIcon = 'fav' | 'extra' | 'sfw' | 'psfw' | 'nsfw' | 'wide'
 
 export interface RailContext {
@@ -27,11 +29,7 @@ const RAIL_TARGETS: { kind: 'copy' | 'move'; alias: string; icon: RailIcon }[] =
   { kind: 'move', alias: 'WPPR/WIDE', icon: 'wide' }
 ]
 
-const comparable = (path: string) => {
-  const p = path.replace(/\\/g, '/').replace(/\/+$/, '')
-  return /^[a-z]:/i.test(p) ? p.toLowerCase() : p
-}
-const parentOf = (path: string) => comparable(path).replace(/\/[^/]*$/, '')
+const parentOf = (path: string) => comparablePath(path).replace(/\/[^/]*$/, '')
 
 /** Every target whose alias exists; unknown aliases are left out. */
 export const listRailActions = ({ quickMovePaths, filePath, t }: RailContext): RailAction[] =>
@@ -43,6 +41,6 @@ export const listRailActions = ({ quickMovePaths, filePath, t }: RailContext): R
       label: `${t(kind === 'copy' ? 'copyTo' : 'moveTo')} ${alias}`,
       caption: alias.split('/').pop()!,
       menuKey: `${kind}-to-${target.dir}`,
-      disabled: comparable(target.dir) === parentOf(filePath)
+      disabled: comparablePath(target.dir) === parentOf(filePath)
     }]
   })
