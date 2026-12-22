@@ -8,14 +8,16 @@ import { sortMethodConv, sortMethods } from '@/page/fileTransfer/fileSort'
 import { relaunch } from '@tauri-apps/api/process'
 import { appConfFilename } from '@/taurilaunchModal'
 import { fs, invoke } from '@tauri-apps/api'
-import { getShortcutStrFromEvent } from '@/util/shortcut'
+import {
+  addShortcutKey, getShortcutStrFromEvent, isCompleteShortcut, parseShortcutKeys, removeShortcutKey
+} from '@/util/shortcut'
 import { isFinalShortcutAction } from '@/util/shortcutPlan'
 import { isTauri } from '@/util/env'
 import ImageSetting from './ImageSetting.vue'
 import AutoTagSettings from './AutoTagSettings.vue'
 import { openRebuildImageIndexModal } from '@/components/functionalCallableComp'
 import { message } from 'ant-design-vue'
-import { throttle, debounce } from 'lodash-es'
+import { debounce } from 'lodash-es'
 import { useLocalStorage } from '@vueuse/core'
 import { prefix } from '@/util/const'
 
@@ -32,24 +34,18 @@ const langs: { text: string, value: string }[] = [
   { value: 'zhHant', text: '繁體中文' },
   { value: 'de', text: 'Deutsch' }
 ]
-const doubleCheck = debounce((key: keyof Shortcut) => {
-  
-  const keysStr = globalStore.shortcut[key] as string
-  if (['ctrl', 'shift'].includes(keysStr.toLowerCase())) {
-    globalStore.shortcut[key] = ''
-  }
-}, 700)
-const simpleKeyWarn = throttle(() => {
+// Shift / Ctrl on the way to a combination is fine, on its own it is not
+const warnModifierOnly = debounce(() => {
   message.warn(t('notAllowSingleCtrlOrShiftAsShortcut'))
-}, 3000)
+}, 700)
 const onShortcutKeyDown = (e: KeyboardEvent, key: keyof Shortcut) => {
+  if (e.repeat) return
   const keysStr = getShortcutStrFromEvent(e)
-  if (['ctrl', 'shift'].includes(keysStr.toLowerCase())) {
-    simpleKeyWarn()
-    doubleCheck(key)
-  }
-  if (keysStr) {
-    globalStore.shortcut[key] = keysStr
+  if (isCompleteShortcut(keysStr)) {
+    warnModifierOnly.cancel()
+    globalStore.shortcut[key] = addShortcutKey(globalStore.shortcut[key], keysStr)
+  } else if (keysStr) {
+    warnModifierOnly()
   }
 }
 
@@ -83,10 +79,11 @@ const shortcutsList = computed(() => {
 
 // Actions may share a key; only two that both take the file away (move, delete) exclude each other
 const isShortcutConflict = (key: keyof Shortcut) => {
-  const keysStr = globalStore.shortcut[key]
-  if (!keysStr || !isFinalShortcutAction(key)) return false
+  const keys = parseShortcutKeys(globalStore.shortcut[key])
+  if (!keys.length || !isFinalShortcutAction(key)) return false
   return shortcutsList.value.some((v) =>
-    v.key !== key && isFinalShortcutAction(v.key) && globalStore.shortcut[v.key] === keysStr)
+    v.key !== key && isFinalShortcutAction(v.key) &&
+    parseShortcutKeys(globalStore.shortcut[v.key]).some((k) => keys.includes(k)))
 }
 const disableMaximize = useLocalStorage(prefix+'disable_maximize', false)
 const mobileLayoutOptions = computed(() => [
@@ -270,11 +267,15 @@ const presetShortcutGroups = computed(() => ([
         </a-button>
       <div class="shortcut-overlap-hint">{{ t('shortcutOverlapHint') }}</div>
       <a-form-item :label="item.label" v-for="item in shortcutsList" :key="item.key">
-        <div class="col" :class="{ conflict: isShortcutConflict(item.key) }"
+        <div class="col shortcut-row" :class="{ conflict: isShortcutConflict(item.key) }"
 
           @keydown.stop.prevent>
-          <a-input :value="globalStore.shortcut[item.key]" @keydown.stop.prevent="onShortcutKeyDown($event, item.key)"
-            :placeholder="$t('shortcutKeyDescription')" />
+          <a-tag v-for="k in parseShortcutKeys(globalStore.shortcut[item.key])" :key="k" class="shortcut-key" closable
+            @close.prevent="globalStore.shortcut[item.key] = removeShortcutKey(globalStore.shortcut[item.key], k)">
+            {{ k }}
+          </a-tag>
+          <a-input value="" @keydown.stop.prevent="onShortcutKeyDown($event, item.key)"
+            :placeholder="$t(globalStore.shortcut[item.key] ? 'shortcutAddAnotherKey' : 'shortcutKeyDescription')" />
           <a-button @click="globalStore.shortcut[item.key] = ''" class="clear-btn">
             {{ $t('clear') }}
           </a-button>
@@ -387,6 +388,22 @@ h2 {
       content: 'conflict';
     }
   }
+}
+
+.shortcut-row {
+  flex-wrap: wrap;
+  row-gap: 6px;
+
+  :deep(.ant-input) {
+    flex: 1 1 80px;
+    width: 80px;
+  }
+}
+
+.shortcut-key {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
 }
 
 .clear-btn {

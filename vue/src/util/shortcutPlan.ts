@@ -1,4 +1,5 @@
 import { comparablePath } from './mobile/fixedFolder'
+import { parseShortcutKeys } from './shortcut'
 import {
   listAssignedShortcutActions,
   shortcutActionToMenuKey,
@@ -25,7 +26,8 @@ export const actionsForKeys = (keys: string, ctx: ShortcutActionContext): Assign
   if (!keys) return []
   const listed = listAssignedShortcutActions(ctx).filter((v) => v.keys === keys)
   if (listed.length) return listed
-  const action = Object.keys(ctx.shortcut).find((k) => ctx.shortcut[k] === keys && /^(copy|move)_to_/.test(k))
+  const action = Object.keys(ctx.shortcut).find((k) =>
+    /^(copy|move)_to_/.test(k) && parseShortcutKeys(ctx.shortcut[k]).includes(keys))
   const menuKey = action && shortcutActionToMenuKey(action, ctx.tags)
   return action && menuKey ? [{ action, label: action, keys, menuKey }] : []
 }

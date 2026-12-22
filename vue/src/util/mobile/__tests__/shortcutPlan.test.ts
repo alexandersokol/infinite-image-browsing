@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   actionsForKeys, fileSteps, finalAction, listShortcutRows, stepsKeepTags, stepsLeaveFolder, tagChange
 } from '../../shortcutPlan'
+import { addShortcutKey, isCompleteShortcut, removeShortcutKey } from '../../shortcut'
 
 const tags = [{ id: 1, name: 'SFW' }, { id: 2, name: 'PSFW' }, { id: 3, name: 'FAV' }]
 const quickMovePaths = ['SFW', 'PSFW', 'FAV'].map((n) => ({ dir: `D:\\wp\\-${n}`, zh: n }))
@@ -82,5 +83,36 @@ describe('listShortcutRows', () => {
       { keys: 'Digit2', label: 'quickTagLabel(PSFW, FAV) + moveTo PSFW', menuKey: 'run-shortcut-Digit2', tagIds: [2, 3] },
       { keys: 'KeyX', label: 'deleteSelected', menuKey: 'run-shortcut-KeyX', tagIds: [] }
     ])
+  })
+})
+
+describe('several keys for one action', () => {
+  const c = ctx({
+    'copy_to_D:\\wp\\-FAV': 'KeyQ', toggle_tag_FAV: 'Digit2, KeyQ',
+    'move_to_D:\\wp\\-PSFW': 'Digit2', toggle_tag_PSFW: 'Digit2', 'move_to_D:\\gone': 'KeyF, KeyG'
+  })
+  it('the FAV tag runs on 2 and on Q', () => {
+    expect(actionsForKeys('KeyQ', c).map((a) => a.menuKey)).toEqual(['toggle-tag-3', 'copy-to-D:\\wp\\-FAV'])
+    expect(boundTags('Digit2', c)).toEqual([2, 3])
+    expect(actionsForKeys('Digit2, KeyQ', c)).toEqual([])
+    expect(actionsForKeys('KeyG', c).map((a) => a.menuKey)).toEqual(['move-to-D:\\gone'])
+  })
+  it('lists a row for each key', () => {
+    expect(listShortcutRows(c).map((r) => [r.keys, r.label])).toEqual([
+      ['Digit2', 'quickTagLabel(PSFW, FAV) + moveTo PSFW'],
+      ['KeyQ', 'quickTagLabel(FAV) + copyTo FAV']
+    ])
+  })
+  it('adds and removes keys without duplicates; one key is stored as before', () => {
+    expect(addShortcutKey('', 'KeyQ')).toBe('KeyQ')
+    expect(addShortcutKey(undefined, 'KeyQ')).toBe('KeyQ')
+    expect(addShortcutKey('Digit2', 'Shift + KeyQ')).toBe('Digit2, Shift + KeyQ')
+    expect(addShortcutKey('Digit2, KeyQ', 'KeyQ')).toBe('Digit2, KeyQ')
+    expect(removeShortcutKey('Digit2, KeyQ', 'Digit2')).toBe('KeyQ')
+    expect(removeShortcutKey('KeyQ', 'KeyQ')).toBe('')
+  })
+  it('modifiers alone are not a key', () => {
+    expect(['Shift', 'Ctrl', 'Cmd', 'Shift + Ctrl', ''].some(isCompleteShortcut)).toBe(false)
+    expect(['KeyA', 'Digit1', 'Shift + Ctrl + KeyA', 'Shift + Esc', 'Esc'].every(isCompleteShortcut)).toBe(true)
   })
 })

@@ -15,7 +15,7 @@ export const en: IIBI18nMap = {
   takeEffectAfterReloadPage: 'Take effect after reloading the page',
   compressFile: 'Compress File',
   packOnlyNotDownload: 'Pack Only, Not Download',
-  notAllowSingleCtrlOrShiftAsShortcut: '不允許使用單獨的 Ctrl 或者 Shift 作為快速鍵',
+  notAllowSingleCtrlOrShiftAsShortcut: 'Ctrl or Shift alone can\'t be a shortcut',
   conflictWithOtherShortcuts: 'Conflict with other shortcuts',
   pinnedSearchHistoryDesc: 'You can quickly restore to the previous search state by clicking the pinned search history.',
   addNewCustomTag: 'Add New Custom Tag',
@@ -383,7 +383,8 @@ You can specify which snapshot to restore to when starting IIB in the global set
   download: 'Download',
   quickTagLabel: 'Tag {tag}',
   alreadyInThisFolder: 'The image already is in this folder',
-  shortcutOverlapHint: 'Several actions can share one key. Tags are applied first, then copies, then the move. Pressing the key again removes the tags, unless the key also copies, moves or deletes the image. Only one move or delete can run per key; the rest are marked as a conflict.',
+  shortcutOverlapHint: 'Several actions can share one key. Tags are applied first, then copies, then the move. Pressing the key again removes the tags, unless the key also copies, moves or deletes the image. Only one move or delete can run per key; the rest are marked as a conflict. An action can also have several keys.',
+  shortcutAddAnotherKey: 'Press another key to add it',
   local: 'Local',
   sendImageFailed:
     'Failed to send image. Please contact the developer with the error message from the console.',

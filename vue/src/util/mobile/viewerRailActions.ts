@@ -2,6 +2,7 @@ import { comparablePath } from './fixedFolder'
 import {
   RUN_SHORTCUT_PREFIX, actionsForKeys, fileSteps, finalAction, shortcutLabel, stepsLeaveFolder
 } from '../shortcutPlan'
+import { parseShortcutKeys } from '../shortcut'
 import type { ShortcutActionContext } from './shortcutActions'
 
 export type RailIcon = 'fav' | 'extra' | 'sfw' | 'psfw' | 'nsfw' | 'wide'
@@ -37,7 +38,7 @@ const parentOf = (path: string) => comparablePath(path).replace(/\/[^/]*$/, '')
 
 /**
  * Every target whose alias exists; unknown aliases are left out. When the copy / move has a key
- * in the settings, the button does everything that key does.
+ * in the settings, the button does everything that key does (the first one, if it has several).
  */
 export const listRailActions = (ctx: RailContext): RailAction[] =>
   RAIL_TARGETS.flatMap(({ kind, alias, icon }) => {
@@ -45,7 +46,7 @@ export const listRailActions = (ctx: RailContext): RailAction[] =>
     if (!target) return []
     const ownKey = `${kind}-to-${target.dir}`
     const base = { icon, caption: alias.split('/').pop()! }
-    const keys = ctx.shortcut[`${kind}_to_${target.dir}`] ?? ''
+    const keys = parseShortcutKeys(ctx.shortcut[`${kind}_to_${target.dir}`])[0] ?? ''
     const actions = actionsForKeys(keys, ctx)
     // two moves on one key: only the first runs, so the other one's button must not use the key
     if (actions.length && (kind === 'copy' || finalAction(actions)?.menuKey === ownKey)) {

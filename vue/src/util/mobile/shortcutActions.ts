@@ -1,3 +1,5 @@
+import { parseShortcutKeys } from '../shortcut'
+
 export interface ShortcutTag { id: number | string; name: string }
 
 export interface ShortcutActionContext {
@@ -29,7 +31,7 @@ export const shortcutActionToMenuKey = (action: string, tags: ShortcutTag[]): st
   return null
 }
 
-/** Shortcuts that have a key assigned, in the order Global Settings lists them. */
+/** One entry per assigned key, in the order Global Settings lists the actions. */
 export const listAssignedShortcutActions = (ctx: ShortcutActionContext): AssignedShortcutAction[] => {
   const candidates: { action: string; label: string; tagId?: number | string }[] = [
     { action: 'download', label: ctx.t('download') },
@@ -46,8 +48,7 @@ export const listAssignedShortcutActions = (ctx: ShortcutActionContext): Assigne
   return candidates.flatMap((c) => {
     if (seen.has(c.action)) return []
     seen.add(c.action)
-    const keys = ctx.shortcut[c.action]
     const menuKey = shortcutActionToMenuKey(c.action, ctx.tags)
-    return keys && menuKey ? [{ ...c, keys, menuKey }] : []
+    return menuKey ? parseShortcutKeys(ctx.shortcut[c.action]).map((keys) => ({ ...c, keys, menuKey })) : []
   })
 }
