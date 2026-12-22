@@ -381,6 +381,9 @@ You can specify which snapshot to restore to when starting IIB in the global set
   continueOnErrorDesc: 'Continue with remaining files; failed ones are skipped and recorded on server.',
   confirm: 'Confirm',
   download: 'Download',
+  quickTagLabel: 'Tag {tag}',
+  alreadyInThisFolder: 'The image already is in this folder',
+  shortcutOverlapHint: 'Several actions can share one key. Tags are applied first, then copies, then the move. Pressing the key again removes the tags, unless the key also copies, moves or deletes the image. Only one move or delete can run per key; the rest are marked as a conflict.',
   local: 'Local',
   sendImageFailed:
     'Failed to send image. Please contact the developer with the error message from the console.',

@@ -15,7 +15,7 @@ export interface AssignedShortcutAction {
   tagId?: number | string
 }
 
-/** Same mapping as the desktop keydown handler in useFileItemActions.tsx. */
+/** Menu key (see onContextMenuClick in useFileItemActions.tsx) for an action from the settings. */
 export const shortcutActionToMenuKey = (action: string, tags: ShortcutTag[]): string | null => {
   if (action === 'delete') return 'deleteFiles'
   if (action === 'download') return 'download'
@@ -42,7 +42,10 @@ export const listAssignedShortcutActions = (ctx: ShortcutActionContext): Assigne
     ...ctx.quickMovePaths.map((p) => ({ action: `copy_to_${p.dir}`, label: `${ctx.t('copyTo')} ${p.zh}` })),
     ...ctx.quickMovePaths.map((p) => ({ action: `move_to_${p.dir}`, label: `${ctx.t('moveTo')} ${p.zh}` }))
   ]
+  const seen = new Set<string>() // a folder can be listed twice (preset and added by hand)
   return candidates.flatMap((c) => {
+    if (seen.has(c.action)) return []
+    seen.add(c.action)
     const keys = ctx.shortcut[c.action]
     const menuKey = shortcutActionToMenuKey(c.action, ctx.tags)
     return keys && menuKey ? [{ ...c, keys, menuKey }] : []

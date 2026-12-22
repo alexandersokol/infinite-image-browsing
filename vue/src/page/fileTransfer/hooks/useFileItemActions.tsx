@@ -1,4 +1,4 @@
-import { type FileTransferTabPane, type Shortcut  } from '@/store/useGlobalStore'
+import { type FileTransferTabPane } from '@/store/useGlobalStore'
 import { useMouseInElement } from '@vueuse/core'
 import { ref } from 'vue'
 import { genInfoCompleted, getImageGenerationInfo, openFolder, openWithDefaultApp, setImgPath } from '@/api'
@@ -16,15 +16,24 @@ import * as Path from '@/util/path'
 import { Checkbox, Modal, message } from 'ant-design-vue'
 import type { MenuInfo } from 'ant-design-vue/lib/menu/src/interface'
 import { t } from '@/i18n'
-import { batchUpdateImageTag, toggleCustomTagToImg } from '@/api/db'
+import { batchGetTagsByPath, batchUpdateImageTag, toggleCustomTagToImg } from '@/api/db'
 import { downloadFileInfoJSON, downloadFiles, toRawFileUrl } from '@/util/file'
 import { getShortcutStrFromEvent } from '@/util/shortcut'
+import { RUN_SHORTCUT_PREFIX, actionsForKeys, fileSteps, stepsKeepTags, tagChange } from '@/util/shortcutPlan'
 import { MultiSelectTips, openAddNewTagModal, openRenameFileModal } from '@/components/functionalCallableComp'
 import { batchDownload, events, imgTransferBus, stackCache, tagStore, useEventListen, useHookShareState, global } from '.'
 import { closeImageFullscreenPreview, openImageFullscreenPreview } from '@/util/imagePreviewOperation'
 import { openTiktokViewWithFiles } from '@/util/tiktokHelper'
 import { useMobileLayout } from '@/util/mobile/useMobileLayout'
 
+const shortcutContext = () => ({
+  shortcut: global.shortcut as Record<string, string | undefined>,
+  tags: global.conf?.all_custom_tags ?? [],
+  quickMovePaths: global.quickMovePaths,
+  t: (key: string, named?: Record<string, unknown>) => (named ? t(key, named) : t(key))
+})
+// one press at a time: a second one during a move would still hit the same file
+let shortcutRunning = false
 
 export function useFileItemActions (
   { openNext }: { openNext: (file: FileNodeInfo) => Promise<void> }
@@ -104,6 +113,56 @@ export function useFileItemActions (
     }
   }
 
+  /** Runs everything bound to `keys` on `file`: tags first, then copies, download, move / delete. */
+  const runShortcut = async (keys: string, file: FileNodeInfo, idx: number): Promise<void> => {
+    const actions = actionsForKeys(keys, shortcutContext())
+    if (!actions.length || shortcutRunning) return
+    shortcutRunning = true
+    try {
+      const selected = multiSelectedIdxs.value.includes(idx)
+        ? multiSelectedIdxs.value.map((i) => sortedFiles.value[i])
+        : [file]
+      const steps = fileSteps(actions, selected.map((v) => v.fullpath))
+      const boundTags = actions.flatMap((v) => (v.tagId === undefined ? [] : [+v.tagId]))
+      if (!steps.length && !boundTags.length) {
+        message.info(t('alreadyInThisFolder'))
+        return
+      }
+      if (boundTags.length) {
+        // tag the same files the copy / move takes; without one, only the image on screen
+        const keepTags = stepsKeepTags(steps)
+        const targets = keepTags ? selected.filter((v) => v.type === 'file') : [file]
+        await applyShortcutTags(boundTags, targets.map((v) => v.fullpath), keepTags)
+      }
+      for (const [i, step] of steps.entries()) {
+        const run = onContextMenuClick({ key: step } as MenuInfo, file, idx)
+        // a cancelled delete confirmation never settles
+        if (step !== 'deleteFiles') await run
+        // let the browser start reading the file before it is moved away
+        if (step === 'download' && i < steps.length - 1) await delay(1000)
+      }
+    } finally {
+      shortcutRunning = false
+    }
+  }
+
+  const applyShortcutTags = async (tagIds: number[], paths: string[], keepTags: boolean) => {
+    if (!paths.length) return
+    const current = await batchGetTagsByPath(paths)
+    const { add, remove } = tagChange(tagIds, paths.map((p) => (current[p] ?? []).map((v) => +v.id)), keepTags)
+    const ids = (add.length ? add : remove) as number[]
+    if (!ids.length) return
+    try {
+      for (const tag_id of ids) {
+        await batchUpdateImageTag({ tag_id, img_paths: paths, action: add.length ? 'add' : 'remove' })
+      }
+    } finally {
+      await tagStore.refreshTags(paths)
+    }
+    const names = ids.map((id) => global.conf?.all_custom_tags.find((v) => +v.id === id)?.name).join(', ')
+    message.success(t(add.length ? 'addedTagToImage' : 'removedTagFromImage', { tag: names }))
+  }
+
   const onContextMenuClick = async (e: MenuInfo, file: FileNodeInfo, idx: number) => {
     const url = toRawFileUrl(file)
     const path = currLocation.value
@@ -144,7 +203,9 @@ export function useFileItemActions (
     }
     const key = `${e.key}`
     
-    if (key.startsWith('toggle-tag-')) {
+    if (key.startsWith(RUN_SHORTCUT_PREFIX)) {
+      return runShortcut(key.slice(RUN_SHORTCUT_PREFIX.length), file, idx)
+    } else if (key.startsWith('toggle-tag-')) {
       const tagId = +key.split('toggle-tag-')[1]
       const { is_remove } = await toggleCustomTagToImg({ tag_id: tagId, img_path: file.fullpath })
       const tag = global.conf?.all_custom_tags.find((v) => v.id === tagId)?.name!
@@ -391,38 +452,13 @@ export function useFileItemActions (
       if (keysStr === 'Esc') {
         closeImageFullscreenPreview()
       }
-      const action = Object.entries(global.shortcut).find(
-        (v) => v[1] === keysStr && v[1]
-      )?.[0] as keyof Shortcut
-      if (action) {
+      if (actionsForKeys(keysStr, shortcutContext()).length) {
         e.stopPropagation()
         e.preventDefault()
         const idx = previewIdx.value
-        const file = sortedFiles.value[idx]
-        switch (action) {
-          case 'delete': {
-            return onContextMenuClick({ key: 'deleteFiles' } as MenuInfo, file, idx)
-          }
-          case 'download': {
-            return onContextMenuClick({ key: 'download' } as MenuInfo, file, idx)
-          }
-          default: {
-            const name = /^toggle_tag_(.*)$/.exec(action)?.[1]
-            const tag = global.conf?.all_custom_tags.find((v) => v.name === name)
-            if (tag) {
-              return onContextMenuClick({ key: `toggle-tag-${tag.id}` } as MenuInfo, file, idx)
-            }
-            if (action.startsWith('copy_to_')) {
-              const path = action.split('copy_to_')[1]
-              return onContextMenuClick({ key: `copy-to-${path}` } as MenuInfo, file, idx)
-            }
-            if (action.startsWith('move_to_')) {
-              const path = action.split('move_to_')[1]
-              return onContextMenuClick({ key: `move-to-${path}` } as MenuInfo, file, idx)
-              
-            }
-          }
-        }
+        // a held key must not flip tags back and forth or empty the folder
+        if (e.repeat || !sortedFiles.value[idx]) return
+        return runShortcut(keysStr, sortedFiles.value[idx], idx)
       }
     } else if (!isOutside.value && !isEditableTarget(e.target)) {
       if (!e.altKey && !e.ctrlKey && !e.metaKey) {

@@ -20,7 +20,7 @@ import { useBackLayer } from '@/util/mobile/useBackStack'
 import { createGestureRecognizer, type GestureHandlers, type PointerSample, type SwipeDirection } from '@/util/mobile/gesture'
 import { buildMediaIndex, middleEllipsis, neighborFileIdx, resolveCurrentFileIdx } from '@/util/mobile/mediaIndex'
 import { IDENTITY, containedSize, panBy, pinchZoom, toggleDoubleTapZoom, type ZoomState, type Point } from '@/util/mobile/zoomMath'
-import { listAssignedShortcutActions, type AssignedShortcutAction } from '@/util/mobile/shortcutActions'
+import { listShortcutRows, type ShortcutRow } from '@/util/shortcutPlan'
 import { listRailActions, type RailAction, type RailIcon } from '@/util/mobile/viewerRailActions'
 
 const props = defineProps<{ files: FileNodeInfo[]; index: number; loadMore?: () => unknown }>()
@@ -64,21 +64,22 @@ useBackLayer(computed(() => panel.value !== null), () => { panel.value = null })
 watch(() => file.value?.fullpath, (p) => { if (p) tagStore.fetchImageTags([p]) }, { immediate: true })
 const selectedTags = computed(() => (file.value && tagStore.tagMap.get(file.value.fullpath)) || [])
 
-const quickActions = computed(() => listAssignedShortcutActions({
+const shortcutContext = computed(() => ({
   shortcut: global.shortcut as Record<string, string | undefined>,
   tags: global.conf?.all_custom_tags ?? [],
   quickMovePaths: global.quickMovePaths,
-  t: (k, named) => (named ? t(k, named) : t(k))
+  t: (k: string, named?: Record<string, unknown>) => (named ? t(k, named) : t(k))
 }))
-const isQuickChecked = (a: AssignedShortcutAction) =>
-  a.tagId !== undefined && selectedTags.value.some((x) => x.id === a.tagId)
+const quickActions = computed(() => listShortcutRows(shortcutContext.value))
+const isQuickChecked = (a: ShortcutRow) =>
+  a.tagIds.length > 0 && a.tagIds.every((id) => selectedTags.value.some((x) => x.id === id))
 
 const forward = (e: MenuInfo, f: FileNodeInfo, i: number) => emit('contextMenuClick', e, f, i)
 const onMenuClick = (e: MenuInfo, f: FileNodeInfo, i: number) => {
   menuOpen.value = false
   forward(e, f, i)
 }
-const runQuick = (a: AssignedShortcutAction) => {
+const runQuick = (a: ShortcutRow) => {
   quickOpen.value = false
   if (file.value) forward({ key: a.menuKey } as MenuInfo, file.value, props.index)
 }
@@ -92,11 +93,7 @@ const railIcons: Record<RailIcon, unknown> = {
   nsfw: FireOutlined,
   wide: ColumnWidthOutlined
 }
-const railActions = computed(() => listRailActions({
-  quickMovePaths: global.quickMovePaths,
-  filePath: file.value?.fullpath ?? '',
-  t: (k) => t(k)
-}))
+const railActions = computed(() => listRailActions({ ...shortcutContext.value, filePath: file.value?.fullpath ?? '' }))
 // A move brings the next image under the finger: hold further taps until it
 // has been on screen for a moment, so a double tap can't hit two files.
 const RAIL_SETTLE_MS = 500
@@ -113,7 +110,7 @@ let railDragged = false
 const runRail = (a: RailAction) => {
   if (railDragged || railLocked.value || a.disabled || !file.value) return
   railLocked.value = true
-  unlockRailIn(a.menuKey.startsWith('copy-to-') ? RAIL_SETTLE_MS : RAIL_MAX_LOCK_MS)
+  unlockRailIn(a.leaves ? RAIL_MAX_LOCK_MS : RAIL_SETTLE_MS)
   forward({ key: a.menuKey } as MenuInfo, file.value, props.index)
 }
 
@@ -300,7 +297,7 @@ const onPanelCancel = (e: PointerEvent) => panelRecognizer.cancel(sample(e))
       </BottomSheet>
       <BottomSheet v-model:open="quickOpen" :title="t('quickActions')">
         <ul class="m-list">
-          <li v-for="a in quickActions" :key="a.action" @click="runQuick(a)">
+          <li v-for="a in quickActions" :key="a.keys" @click="runQuick(a)">
             <span class="m-list-main">{{ a.label }}</span>
             <CheckOutlined v-if="isQuickChecked(a)" />
             <kbd class="m-kbd">{{ a.keys }}</kbd>

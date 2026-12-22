@@ -9,11 +9,11 @@ import { relaunch } from '@tauri-apps/api/process'
 import { appConfFilename } from '@/taurilaunchModal'
 import { fs, invoke } from '@tauri-apps/api'
 import { getShortcutStrFromEvent } from '@/util/shortcut'
+import { isFinalShortcutAction } from '@/util/shortcutPlan'
 import { isTauri } from '@/util/env'
 import ImageSetting from './ImageSetting.vue'
 import AutoTagSettings from './AutoTagSettings.vue'
 import { openRebuildImageIndexModal } from '@/components/functionalCallableComp'
-import { Dict } from '@/util'
 import { message } from 'ant-design-vue'
 import { throttle, debounce } from 'lodash-es'
 import { useLocalStorage } from '@vueuse/core'
@@ -67,16 +67,6 @@ const defaultInitinalPageOptions = computed(() => {
   ]
   return r
 })
-const shortCutsCountRec = computed(() => {
-  const rec = globalStore.shortcut
-  const res = {} as Dict<number>
-  Object.values(rec).forEach((v) => {
-    res[v + ''] ??= 0
-    res[v + '']++
-  })
-  return res
-})
-
 const shortcutsList = computed(() => {
   const res = [{ key: 'download', label: t('download') }, { key: 'delete', label: t('deleteSelected') }] as { key: keyof Shortcut, label: string }[]
   globalStore.conf?.all_custom_tags.forEach(tag => {
@@ -91,8 +81,12 @@ const shortcutsList = computed(() => {
   return res
 })
 
-const isShortcutConflict = (keyStr: string) => {
-  return keyStr && keyStr in shortCutsCountRec.value && shortCutsCountRec.value[keyStr] > 1
+// Actions may share a key; only two that both take the file away (move, delete) exclude each other
+const isShortcutConflict = (key: keyof Shortcut) => {
+  const keysStr = globalStore.shortcut[key]
+  if (!keysStr || !isFinalShortcutAction(key)) return false
+  return shortcutsList.value.some((v) =>
+    v.key !== key && isFinalShortcutAction(v.key) && globalStore.shortcut[v.key] === keysStr)
 }
 const disableMaximize = useLocalStorage(prefix+'disable_maximize', false)
 const mobileLayoutOptions = computed(() => [
@@ -274,8 +268,9 @@ const presetShortcutGroups = computed(() => ([
         <a-button type="link" @click="showPresetShortcutModal = true">
           {{ t('shortcutPresetButton') }}
         </a-button>
+      <div class="shortcut-overlap-hint">{{ t('shortcutOverlapHint') }}</div>
       <a-form-item :label="item.label" v-for="item in shortcutsList" :key="item.key">
-        <div class="col" :class="{ conflict: isShortcutConflict(globalStore.shortcut[item.key] + '') }"
+        <div class="col" :class="{ conflict: isShortcutConflict(item.key) }"
 
           @keydown.stop.prevent>
           <a-input :value="globalStore.shortcut[item.key]" @keydown.stop.prevent="onShortcutKeyDown($event, item.key)"
@@ -336,6 +331,12 @@ h2 {
 .shortcut-preset-desc {
   color: #666;
   margin-bottom: 12px;
+}
+
+.shortcut-overlap-hint {
+  margin: 4px 0 16px;
+  max-width: 720px;
+  opacity: 0.75;
 }
 
 .shortcut-preset-section {

@@ -1,12 +1,14 @@
 import { comparablePath } from './fixedFolder'
+import {
+  RUN_SHORTCUT_PREFIX, actionsForKeys, fileSteps, finalAction, shortcutLabel, stepsLeaveFolder
+} from '../shortcutPlan'
+import type { ShortcutActionContext } from './shortcutActions'
 
 export type RailIcon = 'fav' | 'extra' | 'sfw' | 'psfw' | 'nsfw' | 'wide'
 
-export interface RailContext {
-  quickMovePaths: { dir: string; zh: string }[]
+export interface RailContext extends ShortcutActionContext {
   /** full path of the file being viewed */
   filePath: string
-  t: (key: string) => string
 }
 
 export interface RailAction {
@@ -15,8 +17,10 @@ export interface RailAction {
   /** short text under the icon */
   caption: string
   menuKey: string
-  /** the file already is in the target folder */
+  /** nothing to do: the file already is in the target folder and the key has no other action */
   disabled: boolean
+  /** the file leaves the folder, so the viewer goes to the next one */
+  leaves: boolean
 }
 
 /** Targets are looked up by the folder's alias, top to bottom as shown in the viewer. */
@@ -31,16 +35,34 @@ const RAIL_TARGETS: { kind: 'copy' | 'move'; alias: string; icon: RailIcon }[] =
 
 const parentOf = (path: string) => comparablePath(path).replace(/\/[^/]*$/, '')
 
-/** Every target whose alias exists; unknown aliases are left out. */
-export const listRailActions = ({ quickMovePaths, filePath, t }: RailContext): RailAction[] =>
+/**
+ * Every target whose alias exists; unknown aliases are left out. When the copy / move has a key
+ * in the settings, the button does everything that key does.
+ */
+export const listRailActions = (ctx: RailContext): RailAction[] =>
   RAIL_TARGETS.flatMap(({ kind, alias, icon }) => {
-    const target = quickMovePaths.find((v) => v.zh === alias)
+    const target = ctx.quickMovePaths.find((v) => v.zh === alias)
     if (!target) return []
+    const ownKey = `${kind}-to-${target.dir}`
+    const base = { icon, caption: alias.split('/').pop()! }
+    const keys = ctx.shortcut[`${kind}_to_${target.dir}`] ?? ''
+    const actions = actionsForKeys(keys, ctx)
+    // two moves on one key: only the first runs, so the other one's button must not use the key
+    if (actions.length && (kind === 'copy' || finalAction(actions)?.menuKey === ownKey)) {
+      const steps = fileSteps(actions, [ctx.filePath])
+      return [{
+        ...base,
+        label: shortcutLabel(actions, ctx),
+        menuKey: RUN_SHORTCUT_PREFIX + keys,
+        disabled: !steps.length && actions.every((v) => v.tagId === undefined),
+        leaves: stepsLeaveFolder(steps)
+      }]
+    }
     return [{
-      icon,
-      label: `${t(kind === 'copy' ? 'copyTo' : 'moveTo')} ${alias}`,
-      caption: alias.split('/').pop()!,
-      menuKey: `${kind}-to-${target.dir}`,
-      disabled: comparablePath(target.dir) === parentOf(filePath)
+      ...base,
+      label: `${ctx.t(kind === 'copy' ? 'copyTo' : 'moveTo')} ${alias}`,
+      menuKey: ownKey,
+      disabled: comparablePath(target.dir) === parentOf(ctx.filePath),
+      leaves: kind === 'move'
     }]
   })
